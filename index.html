@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Regex Lab — offline real-time regular expression debugger with live group highlighting, plain-language breakdown, replace preview, templates, and cheat sheet.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Regex Lab">
+  <meta property="og:description" content="Offline real-time regex debugger with group highlighting, plain-language syntax breakdown, replace preview, and cheat sheet.">
+  <title>Regex Lab</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./regex-engine.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong class="brand-title" data-ui="appTitle">Regex Lab</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <span class="author-tag">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share link" data-ui-aria="shareLink" data-ui-title="shareLink">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span class="btn-label-desktop" data-ui="share">Share</span>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="pattern-card" aria-label="Regular expression">
+      <div class="pattern-row" dir="ltr">
+        <span class="slash" aria-hidden="true">/</span>
+        <input id="patternInput" type="text" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…">
+        <span class="slash" aria-hidden="true">/</span>
+        <div id="flagsGroup" class="flags-group" role="group" aria-label="Flags" data-ui-aria="flagsLabel">
+          <button type="button" class="flag-btn" data-flag="g" aria-pressed="true">g</button>
+          <button type="button" class="flag-btn" data-flag="i" aria-pressed="false">i</button>
+          <button type="button" class="flag-btn" data-flag="m" aria-pressed="false">m</button>
+          <button type="button" class="flag-btn" data-flag="s" aria-pressed="false">s</button>
+          <button type="button" class="flag-btn" data-flag="u" aria-pressed="false">u</button>
+        </div>
+      </div>
+      <div class="pattern-meta">
+        <div class="status-group">
+          <span id="matchSummary" class="match-pill" role="status" aria-live="polite">0 matches</span>
+          <span id="evalTime" class="eval-time" dir="ltr">0.0 ms</span>
+        </div>
+        <div class="pattern-actions">
+          <button id="copyRegexBtn" type="button" class="mini-btn" data-ui="copyRegex">Copy /…/</button>
+          <button id="saveSnippetBtn" type="button" class="mini-btn" data-ui="savePattern">Save</button>
+          <button id="clearPatternBtn" type="button" class="mini-btn subtle" data-ui="clearShort">Clear</button>
+        </div>
+      </div>
+      <div id="patternAlert" class="inline-alert" role="alert" hidden>
+        <span id="patternAlertText"></span>
+        <button id="forceRunBtn" type="button" class="mini-btn warn-btn" data-ui="runAnyway" hidden>Run anyway</button>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <div class="col-main">
+        <section class="card editor-card">
+          <div class="card-head">
+            <label for="testText" class="card-title" data-ui="testTextTitle">Test string</label>
+            <div class="card-head-actions">
+              <span id="textLength" class="length-tag" dir="ltr">0 chars</span>
+              <button id="copyTextBtn" type="button" class="mini-btn" data-ui="copy">Copy</button>
+              <button id="clearTextBtn" type="button" class="mini-btn subtle" data-ui="clearShort">Clear</button>
+            </div>
+          </div>
+          <div class="highlight-editor" dir="ltr">
+            <pre id="highlightBackdrop" class="highlight-layer" aria-hidden="true"></pre>
+            <textarea id="testText" class="highlight-input" rows="7" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-ui-placeholder="testPlaceholder" placeholder="Paste or type test text here…"></textarea>
+          </div>
+          <div id="groupLegend" class="group-legend" aria-label="Highlight legend"></div>
+        </section>
+
+        <nav class="mobile-tabs" role="tablist" aria-label="Inspector sections">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-mtab="matches" data-ui="tabMatches">Matches</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="explain" data-ui="tabExplain">Explain</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="replace" data-ui="tabReplace">Replace</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="templates" data-ui="tabTemplates">Templates</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="cheat" data-ui="tabCheat">Cheat</button>
+        </nav>
+
+        <section id="lowerCard" class="card panel-card">
+          <div class="card-tabs desktop-only" role="tablist" aria-label="Results">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-ltab="matches" data-ui="tabMatchesGroups">Matches &amp; Groups</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ltab="replace" data-ui="tabReplacePreview">Replace preview</button>
+          </div>
+
+          <div id="paneMatches" class="tab-pane active" role="tabpanel">
+            <div class="pane-toolbar">
+              <span id="matchesMeta" class="muted-note"></span>
+              <button id="copyMatchesBtn" type="button" class="mini-btn" data-ui="copyJson">Copy JSON</button>
+            </div>
+            <div id="matchesList" class="matches-list"></div>
+          </div>
+
+          <div id="paneReplace" class="tab-pane" role="tabpanel" hidden>
+            <label for="replaceInput" class="field-label" data-ui="replaceWith">Replace with</label>
+            <div class="replace-bar">
+              <input id="replaceInput" type="text" class="text-input mono" dir="ltr" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-ui-placeholder="replacePlaceholder" placeholder="e.g. $1-$2 or $<user>">
+              <button id="copyReplaceBtn" type="button" class="mini-btn accent-btn" data-ui="copyResult">Copy result</button>
+            </div>
+            <p class="field-hint" data-ui="replaceHint">Supports $&amp;, $1, $2, $&lt;name&gt;, $$, \n, \t</p>
+            <pre id="replaceOutput" class="replace-output mono" dir="ltr"></pre>
+          </div>
+        </section>
+      </div>
+
+      <aside id="sideCard" class="col-side card panel-card">
+        <div class="card-tabs desktop-only" role="tablist" aria-label="Reference">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-rtab="explain" data-ui="tabExplain">Explain</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rtab="templates" data-ui="tabTemplates">Templates</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rtab="cheat" data-ui="tabCheatSheet">Cheat sheet</button>
+        </div>
+
+        <div id="paneExplain" class="tab-pane active" role="tabpanel">
+          <p class="pane-hint" data-ui="explainHint">Click any row to highlight that segment in the pattern.</p>
+          <div id="breakdownList" class="breakdown-list"></div>
+        </div>
+
+        <div id="paneTemplates" class="tab-pane" role="tabpanel" hidden>
+          <div class="section-block">
+            <div class="pane-toolbar">
+              <h2 class="sub-title" data-ui="savedTitle">Saved locally</h2>
+              <div class="backup-actions">
+                <button id="exportBackupBtn" type="button" class="mini-btn" data-ui="exportJson">Export JSON</button>
+                <button id="importBackupBtn" type="button" class="mini-btn" data-ui="importJson">Import JSON</button>
+                <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+              </div>
+            </div>
+            <div id="savedList" class="template-list"></div>
+          </div>
+          <div class="section-block">
+            <h2 class="sub-title" data-ui="builtInTitle">Common templates</h2>
+            <div id="templateList" class="template-list"></div>
+          </div>
+        </div>
+
+        <div id="paneCheat" class="tab-pane" role="tabpanel" hidden>
+          <div class="cheat-search-row">
+            <input id="cheatSearch" type="search" class="text-input" data-ui-placeholder="cheatSearchPlaceholder" placeholder="Filter syntax, e.g. digit, lookahead…">
+          </div>
+          <p class="pane-hint" data-ui="cheatHint">Tap an item to insert it at the cursor in the pattern.</p>
+          <div id="cheatList" class="cheat-list"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
+      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
+    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
+    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
+    <div class="dialog-actions">
+      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
+      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="help-privacy" data-ui="privacyNote">Everything runs 100% locally in your browser. Patterns, test strings, and saved snippets never leave your device.</p>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="regex-lab.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=regex-lab&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
