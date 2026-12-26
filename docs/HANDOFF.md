@@ -96,3 +96,11 @@ node tools/preview.mjs
 
 - **已知限制**：ReDoS 防護採保守靜態偵測，少數複雜嵌套但實際安全的多層分組可能跳出提示，可按「仍要執行」手動執行；舊版瀏覽器若不支援 RegExp `d` (`hasIndices`) 旗標，內層群組彩色高亮自動退回整段匹配高亮，群組文字清單仍完整顯示。
 - **下一步**：由常駐窗口「**GH 發布員**」接手單線建倉 `peterkuo/regex-lab`、推送 `main`、啟用 GitHub Pages、線上驗收並投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T13:13:58.553Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/regex-lab（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/regex-lab/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs regex-lab --sync --queue` 投遞至 `webApps` 待合批收錄。
