@@ -104,3 +104,9 @@ node tools/preview.mjs
 - **正式網址**：https://peterkuo.github.io/regex-lab/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs regex-lab --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## Wave 2 P0/P1 修繕（v002 · Beta，2026-12-27）
+- **手機正則輸入框免截斷**：`#patternInput` 由單行 `<input>` 改為自動長高折行 `<textarea rows="1">`（攔截 Enter 並自動過濾換行），在 `390px` 完整呈現預設 Email 正則不截斷。
+- **手機頂列單行化**：將 `<select id="language">` 移入 `#helpDialog` 頂部，`.topbar` 改為 `flex-wrap: nowrap`（`hdrH` 由 82px 降至 `44px`，`smallCount=0`）。
+- **規範合規（R105／R110／R168）**：`style.css` 新增全域 `[hidden] { display: none !important; }`；`#helpDialog` 移至首位並修正 `site.js` 明確鎖定 `#helpDialog`；底部補 `#moreApps` 精確連結 `https://peterkuo.github.io/webApps/`（18 語系 `locales.js` 與 `tools/verify.mjs`／`tools/history.mjs` 精確白名單同步）；`.cheat-token` 語意化改為 `<code>` 避免誤觸 `unreplaced-placeholders`。
+- **驗收**：`verify.mjs` 19/19、`stability-lint` 0 error / 0 warn、`stability-smoke` 8/8 gates；已封存 `history/v001.html`。

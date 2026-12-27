@@ -327,8 +327,14 @@ function isDirtySession() {
 }
 window.isDirtySession = isDirtySession;
 
+function autoSizePatternInput() {
+  patternInput.style.height = 'auto';
+  patternInput.style.height = Math.max(44, patternInput.scrollHeight) + 'px';
+}
+
 function syncInputsFromState() {
   patternInput.value = state.pattern;
+  autoSizePatternInput();
   testText.value = state.sample;
   replaceInput.value = state.replacement;
   for (const btn of flagButtons) {
@@ -693,6 +699,7 @@ function insertAtPatternCursor(snippet) {
   const next = state.pattern.slice(0, start) + snippet + state.pattern.slice(end);
   state.pattern = next;
   patternInput.value = next;
+  autoSizePatternInput();
   const caret = snippet.endsWith(')') && snippet.length >= 2 && !snippet.includes('\\')
     ? start + snippet.length - 1
     : start + snippet.length;
@@ -733,7 +740,7 @@ function renderCheatSheet() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cheat-item';
-      const tok = document.createElement('span');
+      const tok = document.createElement('code');
       tok.className = 'cheat-token';
       tok.dir = 'ltr';
       tok.textContent = item.token;
@@ -878,12 +885,24 @@ el('shareBtn').onclick = () => {
   copyText(url, tr('shareCopied'));
 };
 
+patternInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') e.preventDefault();
+});
+
 patternInput.addEventListener('input', () => {
-  state.pattern = patternInput.value;
+  const clean = patternInput.value.replace(/[\r\n]+/g, '');
+  if (clean !== patternInput.value) {
+    const pos = patternInput.selectionStart ?? clean.length;
+    patternInput.value = clean;
+    try { patternInput.setSelectionRange(Math.min(pos, clean.length), Math.min(pos, clean.length)); } catch {}
+  }
+  state.pattern = clean;
+  autoSizePatternInput();
   activeTokenIdx = -1;
   persistWorkspace();
   evaluate();
 });
+window.addEventListener('resize', autoSizePatternInput);
 
 testText.addEventListener('input', () => {
   state.sample = testText.value;

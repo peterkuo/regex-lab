@@ -50,6 +50,9 @@
 *, *::before, *::after {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 
 body {
   margin: 0;
@@ -225,10 +228,29 @@ button:active {
   background: transparent;
   font-family: var(--mono);
   font-size: 0.98rem;
-  line-height: 1.4;
+  line-height: 1.45;
   min-height: 44px;
-  padding: 6px 2px;
+  padding: 10px 2px;
   color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  display: block;
+}
+.help-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.help-lang-row #language {
+  min-width: 8.5rem;
+  max-width: 13rem;
 }
 
 .pattern-input:focus-visible {
@@ -1164,6 +1186,18 @@ pre {
 
 /* Mobile Responsive */
 @media (max-width: 899px) {
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px 8px;
+  }
+  .topbar-actions {
+    flex: 0 0 auto;
+  }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1213,6 +1247,7 @@ pre {
   .pattern-input {
     min-width: 120px;
     flex: 1 1 55%;
+    font-size: 0.9rem;
   }
 
   .flags-group {

@@ -64,6 +64,9 @@
 *, *::before, *::after {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
 
 body {
   margin: 0;
@@ -239,10 +242,29 @@ button:active {
   background: transparent;
   font-family: var(--mono);
   font-size: 0.98rem;
-  line-height: 1.4;
+  line-height: 1.45;
   min-height: 44px;
-  padding: 6px 2px;
+  padding: 10px 2px;
   color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  display: block;
+}
+.help-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.help-lang-row #language {
+  min-width: 8.5rem;
+  max-width: 13rem;
 }
 
 .pattern-input:focus-visible {
@@ -1178,6 +1200,18 @@ pre {
 
 /* Mobile Responsive */
 @media (max-width: 899px) {
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px 8px;
+  }
+  .topbar-actions {
+    flex: 0 0 auto;
+  }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1227,6 +1261,7 @@ pre {
   .pattern-input {
     min-width: 120px;
     flex: 1 1 55%;
+    font-size: 0.9rem;
   }
 
   .flags-group {
@@ -1313,7 +1348,6 @@ pre {
           </svg>
           <span class="btn-label-desktop" data-ui="share">Share</span>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -1321,7 +1355,7 @@ pre {
     <section class="pattern-card" aria-label="Regular expression">
       <div class="pattern-row" dir="ltr">
         <span class="slash" aria-hidden="true">/</span>
-        <input id="patternInput" type="text" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…">
+        <textarea id="patternInput" rows="1" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…"></textarea>
         <span class="slash" aria-hidden="true">/</span>
         <div id="flagsGroup" class="flags-group" role="group" aria-label="Flags" data-ui-aria="flagsLabel">
           <button type="button" class="flag-btn" data-flag="g" aria-pressed="true">g</button>
@@ -1441,30 +1475,21 @@ pre {
     </div>
   </main>
 
-  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
-    <form method="dialog" class="dialog-head">
-      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
-      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
-    </form>
-    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
-    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
-    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
-    <div class="dialog-actions">
-      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
-      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
-    </div>
-  </dialog>
-
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
     <p class="help-privacy" data-ui="privacyNote">Everything runs 100% locally in your browser. Patterns, test strings, and saved snippets never leave your device.</p>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=regex-lab&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
@@ -1490,9 +1515,23 @@ SOFTWARE.</pre></details>
       </div>
     </footer>
   </dialog>
+
+  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
+      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
+    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
+    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
+    <div class="dialog-actions">
+      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
+      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
+    </div>
+  </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1521,6 +1560,7 @@ const messages = {
     "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
     "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
     "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
     "feedback": "Report issue / suggestion / wish",
     "clear": "Clear",
     "checkUpdate": "Check for updates and install",
@@ -1552,6 +1592,7 @@ const messages = {
     "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
     "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
     "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
     "feedback": "回報問題／建議／敲碗",
     "clear": "清除",
     "checkUpdate": "檢查更新並安裝",
@@ -1583,6 +1624,7 @@ const messages = {
     "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
     "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
     "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
     "feedback": "反馈问题／建议／许愿",
     "clear": "清除",
     "checkUpdate": "检查更新并安装",
@@ -1614,6 +1656,7 @@ const messages = {
     "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
     "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
     "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
     "feedback": "不具合報告・ご提案・リクエスト",
     "clear": "クリア",
     "checkUpdate": "更新を確認してインストール",
@@ -1645,6 +1688,7 @@ const messages = {
     "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
     "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
     "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
     "feedback": "문제 신고 / 제안 / 새 앱 요청",
     "clear": "초기화",
     "checkUpdate": "업데이트 확인 및 설치",
@@ -1676,6 +1720,7 @@ const messages = {
     "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
     "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
     "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
     "feedback": "Reportar problema / sugerencia / idea",
     "clear": "Borrar",
     "checkUpdate": "Buscar e instalar actualizaciones",
@@ -1707,6 +1752,7 @@ const messages = {
     "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
     "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
     "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
     "feedback": "Relatar problema / sugestão / ideia",
     "clear": "Limpar",
     "checkUpdate": "Verificar e instalar atualizações",
@@ -1738,6 +1784,7 @@ const messages = {
     "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
     "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
     "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Plus d’apps de TaiOne ↗",
     "feedback": "Signaler un bug / suggestion / idée",
     "clear": "Effacer",
     "checkUpdate": "Rechercher et installer les mises à jour",
@@ -1769,6 +1816,7 @@ const messages = {
     "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
     "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
     "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
     "feedback": "Problem melden / Vorschlag / Wunsch",
     "clear": "Löschen",
     "checkUpdate": "Updates suchen und installieren",
@@ -1800,6 +1848,7 @@ const messages = {
     "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
     "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
     "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
     "feedback": "Segnala problema / suggerimento / idea",
     "clear": "Azzera",
     "checkUpdate": "Cerca e installa aggiornamenti",
@@ -1831,6 +1880,7 @@ const messages = {
     "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
     "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
     "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
     "feedback": "Сообщить о проблеме / идея / пожелание",
     "clear": "Сброс",
     "checkUpdate": "Проверить и установить обновления",
@@ -1862,6 +1912,7 @@ const messages = {
     "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
     "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
     "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
     "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
     "clear": "Sıfırla",
     "checkUpdate": "Güncellemeleri denetle ve yükle",
@@ -1893,6 +1944,7 @@ const messages = {
     "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
     "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
     "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "المزيد من تطبيقات TaiOne ↗",
     "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
     "clear": "مسح",
     "checkUpdate": "التحقق من التحديثات وتثبيتها",
@@ -1924,6 +1976,7 @@ const messages = {
     "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
     "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
     "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
     "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
     "clear": "रीसेट",
     "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
@@ -1955,6 +2008,7 @@ const messages = {
     "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
     "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
     "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ ↗",
     "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
     "clear": "মুছুন",
     "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
@@ -1986,6 +2040,7 @@ const messages = {
     "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
     "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
     "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
     "feedback": "Laporkan masalah / saran / ide aplikasi",
     "clear": "Hapus",
     "checkUpdate": "Periksa dan instal pembaruan",
@@ -2017,6 +2072,7 @@ const messages = {
     "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
     "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
     "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
     "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
     "clear": "Xóa",
     "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
@@ -2048,6 +2104,7 @@ const messages = {
     "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
     "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
     "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่น ๆ ของ TaiOne ↗",
     "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
     "clear": "ล้าง",
     "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
@@ -3365,8 +3422,14 @@ function isDirtySession() {
 }
 window.isDirtySession = isDirtySession;
 
+function autoSizePatternInput() {
+  patternInput.style.height = 'auto';
+  patternInput.style.height = Math.max(44, patternInput.scrollHeight) + 'px';
+}
+
 function syncInputsFromState() {
   patternInput.value = state.pattern;
+  autoSizePatternInput();
   testText.value = state.sample;
   replaceInput.value = state.replacement;
   for (const btn of flagButtons) {
@@ -3731,6 +3794,7 @@ function insertAtPatternCursor(snippet) {
   const next = state.pattern.slice(0, start) + snippet + state.pattern.slice(end);
   state.pattern = next;
   patternInput.value = next;
+  autoSizePatternInput();
   const caret = snippet.endsWith(')') && snippet.length >= 2 && !snippet.includes('\\')
     ? start + snippet.length - 1
     : start + snippet.length;
@@ -3771,7 +3835,7 @@ function renderCheatSheet() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cheat-item';
-      const tok = document.createElement('span');
+      const tok = document.createElement('code');
       tok.className = 'cheat-token';
       tok.dir = 'ltr';
       tok.textContent = item.token;
@@ -3916,12 +3980,24 @@ el('shareBtn').onclick = () => {
   copyText(url, tr('shareCopied'));
 };
 
+patternInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') e.preventDefault();
+});
+
 patternInput.addEventListener('input', () => {
-  state.pattern = patternInput.value;
+  const clean = patternInput.value.replace(/[\r\n]+/g, '');
+  if (clean !== patternInput.value) {
+    const pos = patternInput.selectionStart ?? clean.length;
+    patternInput.value = clean;
+    try { patternInput.setSelectionRange(Math.min(pos, clean.length), Math.min(pos, clean.length)); } catch {}
+  }
+  state.pattern = clean;
+  autoSizePatternInput();
   activeTokenIdx = -1;
   persistWorkspace();
   evaluate();
 });
+window.addEventListener('resize', autoSizePatternInput);
 
 testText.addEventListener('input', () => {
   state.sample = testText.value;

@@ -1,0 +1,4104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Regex Lab — offline real-time regular expression debugger with live group highlighting, plain-language breakdown, replace preview, templates, and cheat sheet.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Regex Lab">
+  <meta property="og:description" content="Offline real-time regex debugger with group highlighting, plain-language syntax breakdown, replace preview, and cheat sheet.">
+  <title>Regex Lab</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #f0eee6;
+  --ink: #2c382f;
+  --ink-soft: #566359;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #dfddd3;
+  --line-strong: #c9c6b8;
+  --warn-bg: #f9efd6;
+  --warn-ink: #724709;
+  --warn-line: #dfc082;
+  --err-bg: #f9e3e0;
+  --err-ink: #842b22;
+  --err-line: #dfa7a0;
+  /* Calm WCAG-friendly highlight palette */
+  --m-bg: #d9ebdf;
+  --m-alt-bg: #e7f1ea;
+  --m-border: #345747;
+  --g1-bg: #d6e4f6;
+  --g1-ink: #1e4273;
+  --g2-bg: #f7e4be;
+  --g2-ink: #6d4309;
+  --g3-bg: #f3d7d3;
+  --g3-ink: #7f2d25;
+  --g4-bg: #e7dcf2;
+  --g4-ink: #512e70;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+  --radius: 12px;
+  --top-gap: 28px;
+  font: 100%/1.45 var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(24px, 4svh, 48px);
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --top-gap: 16px;
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+.shell {
+  width: min(100%, 74rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.brand-title {
+  font-size: 1.2rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.author-tag {
+  user-select: text;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+button:hover, select:hover, #offline:hover {
+  background: var(--surface-alt);
+  border-color: var(--line-strong);
+}
+
+button:active {
+  filter: brightness(0.94);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.help-btn {
+  font-weight: 650;
+  font-size: 1rem;
+  padding: 0;
+  width: 44px;
+}
+
+#language {
+  min-width: 108px;
+  max-width: 148px;
+  font-size: 0.88rem;
+  padding: 0 8px;
+}
+
+/* Pattern Card */
+.card, .pattern-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.pattern-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pattern-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 3px 8px;
+  min-width: 0;
+}
+
+.pattern-row:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.slash {
+  font-family: var(--mono);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  user-select: none;
+  flex: 0 0 auto;
+}
+
+.pattern-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 0.98rem;
+  line-height: 1.4;
+  min-height: 44px;
+  padding: 6px 2px;
+  color: var(--ink);
+}
+
+.pattern-input:focus-visible {
+  outline: none;
+}
+
+.flags-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.flag-btn {
+  min-width: 34px;
+  width: 34px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+
+.flag-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.pattern-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.status-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.match-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.match-pill.has-match {
+  background: var(--m-bg);
+  color: #1f4434;
+}
+
+.match-pill.is-error {
+  background: var(--err-bg);
+  color: var(--err-ink);
+}
+
+.match-pill.is-warn {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+.eval-time {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.pattern-actions, .card-head-actions, .backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+.mini-btn.subtle {
+  color: var(--ink-soft);
+  background: transparent;
+}
+
+.mini-btn.accent-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mini-btn.accent-btn:hover {
+  background: #2b4a3c;
+  border-color: #2b4a3c;
+}
+
+.mini-btn.warn-btn {
+  background: var(--surface);
+  border-color: var(--warn-line);
+  color: var(--warn-ink);
+}
+
+.inline-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  border: 1px solid var(--err-line);
+  background: var(--err-bg);
+  color: var(--err-ink);
+}
+
+.inline-alert[hidden] {
+  display: none;
+}
+
+.inline-alert.is-warn {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+
+/* Main Workspace Grid */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+.col-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.col-side {
+  min-width: 0;
+}
+
+/* Highlight Editor Card */
+.editor-card {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-title {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.length-tag {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.highlight-editor {
+  position: relative;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fcfbf6;
+  overflow: hidden;
+  min-height: 170px;
+}
+
+.highlight-editor:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.highlight-layer, .highlight-input {
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  line-height: 1.62;
+  letter-spacing: 0;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  width: 100%;
+  height: 100%;
+  min-height: 170px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.highlight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: transparent;
+  z-index: 0;
+}
+
+.highlight-input {
+  position: relative;
+  display: block;
+  resize: vertical;
+  background: transparent;
+  color: var(--ink);
+  caret-color: var(--ink);
+  z-index: 1;
+}
+
+.highlight-input:focus-visible {
+  outline: none;
+}
+
+/* Synchronized match & group spans inside backdrop */
+.hl-match {
+  background: var(--m-bg);
+  border-radius: 3px;
+  box-shadow: inset 0 -1.5px 0 var(--m-border);
+  color: transparent;
+}
+
+.hl-match.hl-alt {
+  background: var(--m-alt-bg);
+}
+
+.hl-g1 { background: var(--g1-bg); border-radius: 3px; box-shadow: inset 0 -1.5px 0 var(--g1-ink); }
+.hl-g2 { background: var(--g2-bg); border-radius: 3px; box-shadow: inset 0 -1.5px 0 var(--g2-ink); }
+.hl-g3 { background: var(--g3-bg); border-radius: 3px; box-shadow: inset 0 -1.5px 0 var(--g3-ink); }
+.hl-g4 { background: var(--g4-bg); border-radius: 3px; box-shadow: inset 0 -1.5px 0 var(--g4-ink); }
+
+.group-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+}
+
+.legend-chip.lg-m { background: var(--m-bg); color: #1f4434; }
+.legend-chip.lg-g1 { background: var(--g1-bg); color: var(--g1-ink); }
+.legend-chip.lg-g2 { background: var(--g2-bg); color: var(--g2-ink); }
+.legend-chip.lg-g3 { background: var(--g3-bg); color: var(--g3-ink); }
+.legend-chip.lg-g4 { background: var(--g4-bg); color: var(--g4-ink); }
+
+/* Tabs & Panels */
+.panel-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-tabs, .mobile-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.mobile-tabs {
+  display: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tab-btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.tab-btn.active {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.tab-pane {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tab-pane[hidden] {
+  display: none;
+}
+
+.pane-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pane-hint, .muted-note, .field-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.sub-title {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Matches List */
+.matches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.match-item {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fcfbf6;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.match-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.match-val {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  background: var(--m-bg);
+  color: #1f4434;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.group-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-start: 8px;
+}
+
+.group-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+
+.group-badge {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.group-badge.gb-1 { background: var(--g1-bg); color: var(--g1-ink); }
+.group-badge.gb-2 { background: var(--g2-bg); color: var(--g2-ink); }
+.group-badge.gb-3 { background: var(--g3-bg); color: var(--g3-ink); }
+.group-badge.gb-4 { background: var(--g4-bg); color: var(--g4-ink); }
+
+.group-val {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.empty-state {
+  padding: 20px 12px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  border: 1px dashed var(--line-strong);
+  border-radius: 9px;
+}
+
+/* Replace Panel */
+.field-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.replace-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.text-input {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--bg);
+  font-size: 0.92rem;
+}
+
+.text-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.replace-output {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fcfbf6;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  min-height: 110px;
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+/* Breakdown List */
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 560px;
+  overflow: auto;
+}
+
+.token-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.token-row:hover, .token-row.active {
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+
+.token-code {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 7px;
+  flex: 0 0 auto;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+
+.token-code.tk-group { background: var(--g1-bg); border-color: transparent; color: var(--g1-ink); }
+.token-code.tk-anchor { background: var(--g2-bg); border-color: transparent; color: var(--g2-ink); }
+.token-code.tk-alt { background: var(--g3-bg); border-color: transparent; color: var(--g3-ink); }
+.token-code.tk-charSet { background: var(--g4-bg); border-color: transparent; color: var(--g4-ink); }
+
+.token-desc {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Templates & Saved */
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.template-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.tpl-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fcfbf6;
+  padding: 6px 8px;
+}
+
+.tpl-load {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  padding: 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+}
+
+.tpl-load:hover {
+  background: var(--surface-alt);
+}
+
+.tpl-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.tpl-pattern {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.tpl-note {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.tpl-del {
+  flex: 0 0 auto;
+  min-width: 44px;
+  width: 44px;
+  padding: 0;
+  color: var(--err-ink);
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Cheat Sheet */
+.cheat-search-row {
+  display: flex;
+}
+
+.cheat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 500px;
+  overflow: auto;
+}
+
+.cheat-cat-title {
+  margin: 4px 0 4px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cheat-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cheat-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fcfbf6;
+  text-align: start;
+}
+
+.cheat-item:hover {
+  background: var(--surface-alt);
+}
+
+.cheat-token {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--accent);
+  min-width: 72px;
+  flex: 0 0 auto;
+}
+
+.cheat-desc {
+  font-size: 0.83rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Dialogs */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+dialog::backdrop {
+  background: #262d2952;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.save-preview {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.help-privacy {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+
+h3 {
+  margin: 14px 0 4px;
+  font-size: 0.94rem;
+}
+
+p {
+  margin-top: 0.25rem;
+}
+
+#offline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  text-decoration: none;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 12px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.88rem;
+}
+
+/* Version history */
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  color: inherit;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-width: 48px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+/* Toast */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open, #toast.show {
+  opacity: 1;
+}
+
+/* Mobile Responsive */
+@media (max-width: 899px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .desktop-only {
+    display: none;
+  }
+
+  .mobile-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+  }
+
+  .mobile-tabs .tab-btn {
+    padding: 0 6px;
+    font-size: 0.8rem;
+  }
+
+  .btn-label-desktop {
+    display: none;
+  }
+
+  #shareBtn {
+    width: 44px;
+    padding: 0;
+  }
+
+  #language {
+    min-width: 96px;
+    max-width: 126px;
+    font-size: 0.84rem;
+  }
+
+  .flag-btn {
+    min-width: 44px;
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+
+  .pattern-row {
+    flex-wrap: wrap;
+    padding: 4px 8px 6px;
+  }
+
+  .pattern-input {
+    min-width: 120px;
+    flex: 1 1 55%;
+  }
+
+  .flags-group {
+    width: 100%;
+    justify-content: flex-start;
+    padding-top: 2px;
+    border-top: 1px solid var(--line);
+  }
+
+  .highlight-layer, .highlight-input {
+    font-size: 0.88rem;
+    min-height: 150px;
+  }
+
+  .highlight-editor {
+    min-height: 150px;
+  }
+
+  .col-side {
+    display: none;
+  }
+
+  .workspace[data-mobile-view="explain"] .col-side,
+  .workspace[data-mobile-view="templates"] .col-side,
+  .workspace[data-mobile-view="cheat"] .col-side {
+    display: flex;
+  }
+
+  .workspace[data-mobile-view="explain"] #lowerCard,
+  .workspace[data-mobile-view="templates"] #lowerCard,
+  .workspace[data-mobile-view="cheat"] #lowerCard {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .pattern-card, .editor-card, .tab-pane {
+    padding: 10px 11px;
+  }
+
+  .mini-btn {
+    padding: 0 9px;
+    font-size: 0.8rem;
+  }
+
+  .cheat-token {
+    min-width: 60px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong class="brand-title" data-ui="appTitle">Regex Lab</strong>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001 · Beta</small>
+          <span class="author-tag">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="shareBtn" type="button" class="icon-btn" aria-label="Share link" data-ui-aria="shareLink" data-ui-title="shareLink">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span class="btn-label-desktop" data-ui="share">Share</span>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="pattern-card" aria-label="Regular expression">
+      <div class="pattern-row" dir="ltr">
+        <span class="slash" aria-hidden="true">/</span>
+        <input id="patternInput" type="text" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…">
+        <span class="slash" aria-hidden="true">/</span>
+        <div id="flagsGroup" class="flags-group" role="group" aria-label="Flags" data-ui-aria="flagsLabel">
+          <button type="button" class="flag-btn" data-flag="g" aria-pressed="true">g</button>
+          <button type="button" class="flag-btn" data-flag="i" aria-pressed="false">i</button>
+          <button type="button" class="flag-btn" data-flag="m" aria-pressed="false">m</button>
+          <button type="button" class="flag-btn" data-flag="s" aria-pressed="false">s</button>
+          <button type="button" class="flag-btn" data-flag="u" aria-pressed="false">u</button>
+        </div>
+      </div>
+      <div class="pattern-meta">
+        <div class="status-group">
+          <span id="matchSummary" class="match-pill" role="status" aria-live="polite">0 matches</span>
+          <span id="evalTime" class="eval-time" dir="ltr">0.0 ms</span>
+        </div>
+        <div class="pattern-actions">
+          <button id="copyRegexBtn" type="button" class="mini-btn" data-ui="copyRegex">Copy /…/</button>
+          <button id="saveSnippetBtn" type="button" class="mini-btn" data-ui="savePattern">Save</button>
+          <button id="clearPatternBtn" type="button" class="mini-btn subtle" data-ui="clearShort">Clear</button>
+        </div>
+      </div>
+      <div id="patternAlert" class="inline-alert" role="alert" hidden>
+        <span id="patternAlertText"></span>
+        <button id="forceRunBtn" type="button" class="mini-btn warn-btn" data-ui="runAnyway" hidden>Run anyway</button>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <div class="col-main">
+        <section class="card editor-card">
+          <div class="card-head">
+            <label for="testText" class="card-title" data-ui="testTextTitle">Test string</label>
+            <div class="card-head-actions">
+              <span id="textLength" class="length-tag" dir="ltr">0 chars</span>
+              <button id="copyTextBtn" type="button" class="mini-btn" data-ui="copy">Copy</button>
+              <button id="clearTextBtn" type="button" class="mini-btn subtle" data-ui="clearShort">Clear</button>
+            </div>
+          </div>
+          <div class="highlight-editor" dir="ltr">
+            <pre id="highlightBackdrop" class="highlight-layer" aria-hidden="true"></pre>
+            <textarea id="testText" class="highlight-input" rows="7" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-ui-placeholder="testPlaceholder" placeholder="Paste or type test text here…"></textarea>
+          </div>
+          <div id="groupLegend" class="group-legend" aria-label="Highlight legend"></div>
+        </section>
+
+        <nav class="mobile-tabs" role="tablist" aria-label="Inspector sections">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-mtab="matches" data-ui="tabMatches">Matches</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="explain" data-ui="tabExplain">Explain</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="replace" data-ui="tabReplace">Replace</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="templates" data-ui="tabTemplates">Templates</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-mtab="cheat" data-ui="tabCheat">Cheat</button>
+        </nav>
+
+        <section id="lowerCard" class="card panel-card">
+          <div class="card-tabs desktop-only" role="tablist" aria-label="Results">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-ltab="matches" data-ui="tabMatchesGroups">Matches &amp; Groups</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ltab="replace" data-ui="tabReplacePreview">Replace preview</button>
+          </div>
+
+          <div id="paneMatches" class="tab-pane active" role="tabpanel">
+            <div class="pane-toolbar">
+              <span id="matchesMeta" class="muted-note"></span>
+              <button id="copyMatchesBtn" type="button" class="mini-btn" data-ui="copyJson">Copy JSON</button>
+            </div>
+            <div id="matchesList" class="matches-list"></div>
+          </div>
+
+          <div id="paneReplace" class="tab-pane" role="tabpanel" hidden>
+            <label for="replaceInput" class="field-label" data-ui="replaceWith">Replace with</label>
+            <div class="replace-bar">
+              <input id="replaceInput" type="text" class="text-input mono" dir="ltr" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-ui-placeholder="replacePlaceholder" placeholder="e.g. $1-$2 or $<user>">
+              <button id="copyReplaceBtn" type="button" class="mini-btn accent-btn" data-ui="copyResult">Copy result</button>
+            </div>
+            <p class="field-hint" data-ui="replaceHint">Supports $&amp;, $1, $2, $&lt;name&gt;, $$, \n, \t</p>
+            <pre id="replaceOutput" class="replace-output mono" dir="ltr"></pre>
+          </div>
+        </section>
+      </div>
+
+      <aside id="sideCard" class="col-side card panel-card">
+        <div class="card-tabs desktop-only" role="tablist" aria-label="Reference">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-rtab="explain" data-ui="tabExplain">Explain</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rtab="templates" data-ui="tabTemplates">Templates</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rtab="cheat" data-ui="tabCheatSheet">Cheat sheet</button>
+        </div>
+
+        <div id="paneExplain" class="tab-pane active" role="tabpanel">
+          <p class="pane-hint" data-ui="explainHint">Click any row to highlight that segment in the pattern.</p>
+          <div id="breakdownList" class="breakdown-list"></div>
+        </div>
+
+        <div id="paneTemplates" class="tab-pane" role="tabpanel" hidden>
+          <div class="section-block">
+            <div class="pane-toolbar">
+              <h2 class="sub-title" data-ui="savedTitle">Saved locally</h2>
+              <div class="backup-actions">
+                <button id="exportBackupBtn" type="button" class="mini-btn" data-ui="exportJson">Export JSON</button>
+                <button id="importBackupBtn" type="button" class="mini-btn" data-ui="importJson">Import JSON</button>
+                <input id="importBackupFile" type="file" accept=".json,application/json" hidden>
+              </div>
+            </div>
+            <div id="savedList" class="template-list"></div>
+          </div>
+          <div class="section-block">
+            <h2 class="sub-title" data-ui="builtInTitle">Common templates</h2>
+            <div id="templateList" class="template-list"></div>
+          </div>
+        </div>
+
+        <div id="paneCheat" class="tab-pane" role="tabpanel" hidden>
+          <div class="cheat-search-row">
+            <input id="cheatSearch" type="search" class="text-input" data-ui-placeholder="cheatSearchPlaceholder" placeholder="Filter syntax, e.g. digit, lookahead…">
+          </div>
+          <p class="pane-hint" data-ui="cheatHint">Tap an item to insert it at the cursor in the pattern.</p>
+          <div id="cheatList" class="cheat-list"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
+      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
+    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
+    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
+    <div class="dialog-actions">
+      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
+      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="help-privacy" data-ui="privacyNote">Everything runs 100% locally in your browser. Patterns, test strings, and saved snippets never leave your device.</p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=regex-lab&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure, zero-dependency regex debugger engine:
+// AST tokenizer, plain-language explainer (en / zh-TW), safe matcher with ReDoS guard,
+// replace preview, offline cheat sheet, curated templates, share-hash codec, and backup validator.
+
+const REGEX_MAX_MATCHES = 500;
+const REGEX_MAX_TEXT = 200000;
+const ALLOWED_FLAGS = ['g', 'i', 'm', 's', 'u'];
+
+let SUPPORTS_INDICES = false;
+try {
+  new RegExp('a', 'd');
+  SUPPORTS_INDICES = true;
+} catch {
+  SUPPORTS_INDICES = false;
+}
+
+function normalizeFlags(flags) {
+  const raw = String(flags || '');
+  return ALLOWED_FLAGS.filter(f => raw.includes(f)).join('');
+}
+
+// Conservative static check for classic catastrophic backtracking shapes.
+// Protects mobile Safari and desktop tabs without relying on workers or eval.
+function detectReDoS(pattern) {
+  const expr = String(pattern || '');
+  if (!expr) return null;
+  let inClass = false;
+  let escaped = false;
+  const stack = [];
+  const hasUnboundedQuant = ch => ch === '+' || ch === '*';
+  const readQuant = idx => {
+    const c = expr[idx];
+    if (c === '+' || c === '*' || c === '?') {
+      let end = idx + 1;
+      if (expr[end] === '?') end++;
+      return { token: c, unbounded: c === '+' || c === '*', repeat: c !== '?', end };
+    }
+    if (c === '{') {
+      const m = expr.slice(idx).match(/^\{(\d+)(,(\d*)?)?\}/);
+      if (m) {
+        const min = Number(m[1]);
+        const unbounded = m[2] !== undefined && (m[3] === '' || Number(m[3]) >= 10);
+        const repeat = min >= 2 || m[2] !== undefined;
+        let end = idx + m[0].length;
+        if (expr[end] === '?') end++;
+        return { token: m[0], unbounded, repeat, end };
+      }
+    }
+    return null;
+  };
+  // Recognize safe literal-delimited groups like (?:\.[\w-]+)+ where the delimiter cannot repeat inside the class.
+  const isDelimitedSafe = inner => {
+    const m = inner.match(/^(?:\?:)?\\([.\-/:_,;])\[([^\]]+)\][+*]$/);
+    if (!m) return false;
+    const sep = m[1];
+    const cls = m[2];
+    if (cls.startsWith('^')) return cls.includes(sep);
+    return !cls.includes(sep);
+  };
+
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i];
+    if (escaped) { escaped = false; continue; }
+    if (c === '\\') { escaped = true; continue; }
+    if (c === '[') { inClass = true; continue; }
+    if (c === ']' && inClass) { inClass = false; continue; }
+    if (inClass) continue;
+
+    if (c === '(') {
+      let nonCapture = false;
+      if (expr[i + 1] === '?') nonCapture = true;
+      stack.push({ start: i + 1, hasInnerQuant: false, hasAlt: false, nonCapture });
+    } else if (c === '|' && stack.length) {
+      stack[stack.length - 1].hasAlt = true;
+    } else if (c === ')') {
+      const frame = stack.pop();
+      if (!frame) continue;
+      const inner = expr.slice(frame.start, i);
+      const q = readQuant(i + 1);
+      if (isDelimitedSafe(inner)) {
+        continue;
+      }
+      if (q && q.unbounded && (frame.hasInnerQuant || frame.hasAlt)) {
+        return { reason: frame.hasInnerQuant ? 'nestedQuantifier' : 'repeatedAlternation' };
+      }
+      if (q && q.repeat && frame.hasInnerQuant) {
+        if (q.unbounded || (/^\{(\d+),/.test(q.token) && q.token !== '{1,}' && !/^\{0,1\}$/.test(q.token))) {
+          return { reason: 'nestedQuantifier' };
+        }
+      }
+      if (stack.length && (frame.hasInnerQuant || (q && q.unbounded))) {
+        stack[stack.length - 1].hasInnerQuant = true;
+      }
+    } else if (hasUnboundedQuant(c) && stack.length) {
+      stack[stack.length - 1].hasInnerQuant = true;
+    }
+  }
+  return null;
+}
+
+function unescapeReplacement(str) {
+  return String(str).replace(/\\([nrt\\])/g, (_, ch) => {
+    if (ch === 'n') return '\n';
+    if (ch === 'r') return '\r';
+    if (ch === 't') return '\t';
+    return '\\';
+  });
+}
+
+function runRegex(pattern, flags, text, options = {}) {
+  const cleanFlags = normalizeFlags(flags);
+  const expr = String(pattern ?? '');
+  const input = String(text ?? '');
+  if (!expr) {
+    return { ok: true, empty: true, flags: cleanFlags, matches: [], truncated: false, warning: null, error: null, durationMs: 0 };
+  }
+  if (input.length > REGEX_MAX_TEXT) {
+    return { ok: false, empty: false, flags: cleanFlags, matches: [], truncated: false, warning: 'textTooLong', error: null, durationMs: 0 };
+  }
+  const risky = detectReDoS(expr);
+  if (risky && input.length > 24 && !options.force) {
+    return { ok: false, empty: false, flags: cleanFlags, matches: [], truncated: false, warning: risky.reason, blocked: true, error: null, durationMs: 0 };
+  }
+
+  let re;
+  let hasIndices = false;
+  try {
+    if (SUPPORTS_INDICES) {
+      re = new RegExp(expr, cleanFlags + 'd');
+      hasIndices = true;
+    } else {
+      re = new RegExp(expr, cleanFlags);
+    }
+  } catch (err) {
+    return { ok: false, empty: false, flags: cleanFlags, matches: [], truncated: false, warning: null, error: err && err.message ? err.message : String(err), durationMs: 0 };
+  }
+
+  const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const matches = [];
+  let truncated = false;
+
+  const extractGroups = (m) => {
+    const groups = [];
+    const namedMap = m.groups || null;
+    const namedByIndex = new Map();
+    if (namedMap && hasIndices && m.indices && m.indices.groups) {
+      // Match named group indices by span tuple
+      for (const [name, val] of Object.entries(namedMap)) {
+        const span = m.indices.groups[name];
+        if (!span) continue;
+        for (let gi = 1; gi < m.length; gi++) {
+          const gSpan = m.indices[gi];
+          if (gSpan && gSpan[0] === span[0] && gSpan[1] === span[1] && !namedByIndex.has(gi)) {
+            namedByIndex.set(gi, name);
+            break;
+          }
+        }
+      }
+    }
+    for (let gi = 1; gi < m.length; gi++) {
+      const span = hasIndices && m.indices ? m.indices[gi] : null;
+      groups.push({
+        index: gi,
+        name: namedByIndex.get(gi) || null,
+        value: m[gi] === undefined ? null : m[gi],
+        start: span ? span[0] : null,
+        end: span ? span[1] : null
+      });
+    }
+    // Fallback if named groups exist without indices support
+    if (!hasIndices && namedMap) {
+      let idx = 1;
+      for (const [name, val] of Object.entries(namedMap)) {
+        groups.push({
+          index: idx++,
+          name,
+          value: val === undefined ? null : val,
+          start: null,
+          end: null
+        });
+      }
+    }
+    return groups;
+  };
+
+  try {
+    if (cleanFlags.includes('g')) {
+      let iter = 0;
+      let m;
+      while ((m = re.exec(input)) !== null) {
+        matches.push({
+          index: m.index,
+          end: m.index + m[0].length,
+          text: m[0],
+          groups: extractGroups(m)
+        });
+        if (matches.length >= REGEX_MAX_MATCHES) {
+          truncated = re.exec(input) !== null;
+          break;
+        }
+        if (m[0].length === 0) {
+          if (re.lastIndex >= input.length) break;
+          re.lastIndex += cleanFlags.includes('u') && input.codePointAt(re.lastIndex) > 0xffff ? 2 : 1;
+        }
+        if (++iter > 5000) {
+          truncated = true;
+          break;
+        }
+      }
+    } else {
+      const m = re.exec(input);
+      if (m) {
+        matches.push({
+          index: m.index,
+          end: m.index + m[0].length,
+          text: m[0],
+          groups: extractGroups(m)
+        });
+      }
+    }
+  } catch (err) {
+    return { ok: false, empty: false, flags: cleanFlags, matches: [], truncated: false, warning: null, error: err && err.message ? err.message : String(err), durationMs: 0 };
+  }
+
+  const endTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  return {
+    ok: true,
+    empty: false,
+    flags: cleanFlags,
+    matches,
+    truncated,
+    warning: risky ? risky.reason : null,
+    error: null,
+    durationMs: Math.max(0, endTime - startTime)
+  };
+}
+
+function runReplace(pattern, flags, text, replacement, options = {}) {
+  const cleanFlags = normalizeFlags(flags);
+  const expr = String(pattern ?? '');
+  const input = String(text ?? '');
+  if (!expr) return { ok: true, output: input, error: null };
+  if (input.length > REGEX_MAX_TEXT) return { ok: false, output: '', error: 'textTooLong' };
+  const risky = detectReDoS(expr);
+  if (risky && input.length > 24 && !options.force) {
+    return { ok: false, output: '', blocked: true, error: risky.reason };
+  }
+  try {
+    const re = new RegExp(expr, cleanFlags);
+    const expanded = unescapeReplacement(replacement ?? '');
+    return { ok: true, output: input.replace(re, expanded), error: null };
+  } catch (err) {
+    return { ok: false, output: '', error: err && err.message ? err.message : String(err) };
+  }
+}
+
+// Recursive-descent JS regex AST parser for clear, accurate plain-language breakdowns.
+function parseRegex(pattern) {
+  const expr = String(pattern ?? '');
+  let pos = 0;
+  let groupCount = 0;
+
+  function readEscape(inClass) {
+    const start = pos;
+    pos++; // skip backslash
+    if (pos >= expr.length) {
+      return { kind: 'escape', raw: '\\', value: '\\', start, end: pos };
+    }
+    const ch = expr[pos++];
+    if (ch === 'u') {
+      if (expr[pos] === '{') {
+        const endBrace = expr.indexOf('}', pos + 1);
+        if (endBrace !== -1) {
+          pos = endBrace + 1;
+          return { kind: 'unicode', raw: expr.slice(start, pos), start, end: pos };
+        }
+      } else if (/^[0-9a-fA-F]{4}/.test(expr.slice(pos, pos + 4))) {
+        pos += 4;
+        return { kind: 'unicode', raw: expr.slice(start, pos), start, end: pos };
+      }
+    }
+    if (ch === 'x' && /^[0-9a-fA-F]{2}/.test(expr.slice(pos, pos + 2))) {
+      pos += 2;
+      return { kind: 'hex', raw: expr.slice(start, pos), start, end: pos };
+    }
+    if ((ch === 'p' || ch === 'P') && expr[pos] === '{') {
+      const endBrace = expr.indexOf('}', pos + 1);
+      if (endBrace !== -1) {
+        pos = endBrace + 1;
+        return { kind: 'property', negated: ch === 'P', prop: expr.slice(start + 3, endBrace), raw: expr.slice(start, pos), start, end: pos };
+      }
+    }
+    if (ch === 'k' && expr[pos] === '<') {
+      const endAngle = expr.indexOf('>', pos + 1);
+      if (endAngle !== -1) {
+        const name = expr.slice(pos + 1, endAngle);
+        pos = endAngle + 1;
+        return { kind: 'namedBackref', name, raw: expr.slice(start, pos), start, end: pos };
+      }
+    }
+    if (!inClass && (ch === 'b' || ch === 'B')) {
+      return { kind: 'anchor', token: '\\' + ch, raw: '\\' + ch, start, end: pos };
+    }
+    if (!inClass && /[1-9]/.test(ch)) {
+      let digits = ch;
+      while (pos < expr.length && /[0-9]/.test(expr[pos]) && Number(digits + expr[pos]) <= groupCount) {
+        digits += expr[pos++];
+      }
+      return { kind: 'backref', num: Number(digits), raw: expr.slice(start, pos), start, end: pos };
+    }
+    if ('dDwWsS'.includes(ch)) {
+      return { kind: 'class', token: '\\' + ch, raw: '\\' + ch, start, end: pos };
+    }
+    if ('nrtfv0'.includes(ch)) {
+      return { kind: 'control', token: '\\' + ch, raw: '\\' + ch, start, end: pos };
+    }
+    return { kind: 'escapedLiteral', value: ch, raw: expr.slice(start, pos), start, end: pos };
+  }
+
+  function readQuantifier() {
+    if (pos >= expr.length) return null;
+    const start = pos;
+    const c = expr[pos];
+    let spec = null;
+    if (c === '*' || c === '+' || c === '?') {
+      pos++;
+      spec = { kind: c, raw: c };
+    } else if (c === '{') {
+      const m = expr.slice(pos).match(/^\{(\d+)(?:,(?:(\d*))?)?\}/);
+      if (m) {
+        pos += m[0].length;
+        const hasComma = m[0].includes(',');
+        spec = {
+          kind: 'range',
+          min: Number(m[1]),
+          max: hasComma ? (m[2] === '' || m[2] === undefined ? null : Number(m[2])) : Number(m[1]),
+          exact: !hasComma,
+          raw: m[0]
+        };
+      }
+    }
+    if (!spec) return null;
+    let lazy = false;
+    if (expr[pos] === '?') {
+      lazy = true;
+      pos++;
+    }
+    return { ...spec, lazy, raw: expr.slice(start, pos), start, end: pos };
+  }
+
+  function readCharSet() {
+    const start = pos;
+    pos++; // skip '['
+    let negated = false;
+    if (expr[pos] === '^') {
+      negated = true;
+      pos++;
+    }
+    const items = [];
+    while (pos < expr.length && expr[pos] !== ']') {
+      if (expr[pos] === '\\') {
+        const esc = readEscape(true);
+        items.push(esc.kind === 'escapedLiteral' ? esc.value : esc.raw);
+      } else if (expr[pos + 1] === '-' && expr[pos + 2] && expr[pos + 2] !== ']') {
+        const from = expr[pos];
+        const to = expr[pos + 2];
+        pos += 3;
+        items.push(from + '-' + to);
+      } else {
+        items.push(expr[pos++]);
+      }
+    }
+    if (expr[pos] === ']') pos++;
+    return { kind: 'charSet', negated, items, raw: expr.slice(start, pos), start, end: pos };
+  }
+
+  function parseSequence(stopAtParen, depth) {
+    const nodes = [];
+    let literalBuf = '';
+    let literalStart = 0;
+    const flushLiteral = () => {
+      if (literalBuf) {
+        nodes.push({ kind: 'literal', value: literalBuf, raw: literalBuf, start: literalStart, end: literalStart + literalBuf.length, depth });
+        literalBuf = '';
+      }
+    };
+
+    while (pos < expr.length) {
+      const c = expr[pos];
+      if (stopAtParen && c === ')') break;
+      if (c === '|') {
+        flushLiteral();
+        nodes.push({ kind: 'alt', raw: '|', start: pos, end: pos + 1, depth });
+        pos++;
+        continue;
+      }
+
+      if (c === '^' || c === '$') {
+        flushLiteral();
+        const node = { kind: 'anchor', token: c, raw: c, start: pos, end: pos + 1, depth };
+        pos++;
+        const q = readQuantifier();
+        if (q) { node.quantifier = q; node.raw = expr.slice(node.start, q.end); node.end = q.end; }
+        nodes.push(node);
+        continue;
+      }
+
+      if (c === '.') {
+        flushLiteral();
+        const node = { kind: 'dot', raw: '.', start: pos, end: pos + 1, depth };
+        pos++;
+        const q = readQuantifier();
+        if (q) { node.quantifier = q; node.raw = expr.slice(node.start, q.end); node.end = q.end; }
+        nodes.push(node);
+        continue;
+      }
+
+      if (c === '\\') {
+        flushLiteral();
+        const node = readEscape(false);
+        node.depth = depth;
+        const q = readQuantifier();
+        if (q) { node.quantifier = q; node.raw = expr.slice(node.start, q.end); node.end = q.end; }
+        nodes.push(node);
+        continue;
+      }
+
+      if (c === '[') {
+        flushLiteral();
+        const node = readCharSet();
+        node.depth = depth;
+        const q = readQuantifier();
+        if (q) { node.quantifier = q; node.raw = expr.slice(node.start, q.end); node.end = q.end; }
+        nodes.push(node);
+        continue;
+      }
+
+      if (c === '(') {
+        flushLiteral();
+        const start = pos;
+        pos++; // skip '('
+        let groupKind = 'capture';
+        let groupIndex = null;
+        let groupName = null;
+        let headerLen = 1;
+        if (expr[pos] === '?') {
+          if (expr[pos + 1] === ':') { groupKind = 'nonCapture'; pos += 2; headerLen = 3; }
+          else if (expr[pos + 1] === '=') { groupKind = 'lookahead'; pos += 2; headerLen = 3; }
+          else if (expr[pos + 1] === '!') { groupKind = 'negLookahead'; pos += 2; headerLen = 3; }
+          else if (expr[pos + 1] === '<' && expr[pos + 2] === '=') { groupKind = 'lookbehind'; pos += 3; headerLen = 4; }
+          else if (expr[pos + 1] === '<' && expr[pos + 2] === '!') { groupKind = 'negLookbehind'; pos += 3; headerLen = 4; }
+          else if (expr[pos + 1] === '<') {
+            const endAngle = expr.indexOf('>', pos + 2);
+            if (endAngle !== -1) {
+              groupKind = 'namedCapture';
+              groupName = expr.slice(pos + 2, endAngle);
+              groupIndex = ++groupCount;
+              headerLen = endAngle - start + 1;
+              pos = endAngle + 1;
+            }
+          } else {
+            groupKind = 'nonCapture';
+            pos++;
+          }
+        } else {
+          groupIndex = ++groupCount;
+        }
+        const children = parseSequence(true, depth + 1);
+        if (expr[pos] === ')') pos++;
+        const node = {
+          kind: 'group',
+          groupKind,
+          groupIndex,
+          groupName,
+          headerLen,
+          children,
+          raw: expr.slice(start, pos),
+          start,
+          end: pos,
+          depth
+        };
+        const q = readQuantifier();
+        if (q) { node.quantifier = q; node.raw = expr.slice(start, q.end); node.end = q.end; }
+        nodes.push(node);
+        continue;
+      }
+
+      if (c === '*' || c === '+' || c === '?' || c === '{') {
+        const q = readQuantifier();
+        if (q) {
+          flushLiteral();
+          nodes.push({ kind: 'quantifierOnly', quantifier: q, raw: q.raw, start: q.start, end: q.end, depth });
+          continue;
+        }
+      }
+
+      const next = expr[pos + 1];
+      if (next === '*' || next === '+' || next === '?' || next === '{') {
+        flushLiteral();
+        const start = pos;
+        const ch = expr[pos++];
+        const q = readQuantifier();
+        nodes.push({
+          kind: 'literal',
+          value: ch,
+          quantifier: q || null,
+          raw: expr.slice(start, q ? q.end : pos),
+          start,
+          end: q ? q.end : pos,
+          depth
+        });
+        continue;
+      }
+
+      if (!literalBuf) literalStart = pos;
+      literalBuf += expr[pos++];
+    }
+    flushLiteral();
+    return nodes;
+  }
+
+  return parseSequence(false, 0);
+}
+
+function describeQuantifier(q, lang) {
+  if (!q) return '';
+  const zh = lang === 'zh-TW';
+  let base = '';
+  if (q.kind === '*') base = zh ? '重複 0 次以上' : '0 or more times';
+  else if (q.kind === '+') base = zh ? '重複 1 次以上' : '1 or more times';
+  else if (q.kind === '?') base = zh ? '可出現 0 或 1 次（選填）' : 'optional (0 or 1 time)';
+  else if (q.kind === 'range') {
+    if (q.exact) base = zh ? `恰好重複 ${q.min} 次` : `exactly ${q.min} times`;
+    else if (q.max === null) base = zh ? `重複至少 ${q.min} 次` : `${q.min} or more times`;
+    else base = zh ? `重複 ${q.min} 到 ${q.max} 次` : `between ${q.min} and ${q.max} times`;
+  }
+  if (q.lazy) base += zh ? '（懶惰模式：越少越好）' : ' (lazy: as few as possible)';
+  return base;
+}
+
+function describeNode(node, lang) {
+  const zh = lang === 'zh-TW';
+  const mapAnchor = {
+    '^': zh ? '字串開頭（開啓 m 旗標時為行首）' : 'Start of string (or line with m flag)',
+    '$': zh ? '字串結尾（開啓 m 旗標時為行尾）' : 'End of string (or line with m flag)',
+    '\\b': zh ? '單字邊界（字母/數字與非單字字元之間）' : 'Word boundary',
+    '\\B': zh ? '非單字邊界' : 'Non-word boundary'
+  };
+  const mapClass = {
+    '\\d': zh ? '任意數字 (0–9)' : 'Any digit (0–9)',
+    '\\D': zh ? '任意非數字字元' : 'Any non-digit character',
+    '\\w': zh ? '單字字元 (a–z, A–Z, 0–9, _)' : 'Word character (a–z, A–Z, 0–9, _)',
+    '\\W': zh ? '任意非單字字元' : 'Any non-word character',
+    '\\s': zh ? '空白字元（空格、Tab、換行）' : 'Whitespace (space, tab, newline)',
+    '\\S': zh ? '非空白字元' : 'Non-whitespace character'
+  };
+  const mapCtrl = {
+    '\\n': zh ? '換行符號 (LF)' : 'Newline (LF)',
+    '\\r': zh ? '歸位符號 (CR)' : 'Carriage return (CR)',
+    '\\t': zh ? 'Tab 定位字元' : 'Tab character',
+    '\\f': zh ? '換頁符號' : 'Form feed',
+    '\\v': zh ? '垂直定位字元' : 'Vertical tab',
+    '\\0': zh ? '空字元 (NUL)' : 'Null character (NUL)'
+  };
+
+  let text = '';
+  switch (node.kind) {
+    case 'alt':
+      text = zh ? '或者（匹配左側或右側表達式）' : 'OR (match either left or right branch)';
+      break;
+    case 'anchor':
+      text = mapAnchor[node.token] || node.token;
+      break;
+    case 'dot':
+      text = zh ? '任意單一字元（開啓 s 旗標時含換行）' : 'Any single character (except newline unless s flag)';
+      break;
+    case 'class':
+      text = mapClass[node.token] || node.token;
+      break;
+    case 'control':
+      text = mapCtrl[node.token] || node.token;
+      break;
+    case 'unicode':
+      text = zh ? `Unicode 碼點 ${node.raw}` : `Unicode character ${node.raw}`;
+      break;
+    case 'hex':
+      text = zh ? `十六進位字元 ${node.raw}` : `Hex character ${node.raw}`;
+      break;
+    case 'property':
+      text = zh
+        ? `${node.negated ? '非 ' : ''}Unicode 屬性 {${node.prop}}`
+        : `${node.negated ? 'Not ' : ''}Unicode property {${node.prop}}`;
+      break;
+    case 'backref':
+      text = zh ? `反向參照第 ${node.num} 個捕獲群組的相同內容` : `Backreference to capture group #${node.num}`;
+      break;
+    case 'namedBackref':
+      text = zh ? `反向參照命名群組「${node.name}」的相同內容` : `Backreference to named group "${node.name}"`;
+      break;
+    case 'escapedLiteral':
+      text = zh ? `跳脫字面字元「${node.value}」` : `Escaped literal "${node.value}"`;
+      break;
+    case 'literal':
+      text = zh ? `字面文字「${node.value}」` : `Literal text "${node.value}"`;
+      break;
+    case 'charSet': {
+      const list = node.items.join(zh ? '、' : ', ');
+      text = node.negated
+        ? (zh ? `排除字元集合：不可為 ${list || '(空)'}` : `Negated set: any char except ${list || '(empty)'}`)
+        : (zh ? `字元集合：符合 ${list || '(空)'} 任一字元` : `Character set: match any of ${list || '(empty)'}`);
+      break;
+    }
+    case 'group': {
+      const gMap = {
+        capture: zh ? `捕獲群組 #${node.groupIndex}` : `Capturing group #${node.groupIndex}`,
+        namedCapture: zh ? `命名捕獲群組 #${node.groupIndex} (${node.groupName})` : `Named group #${node.groupIndex} <${node.groupName}>`,
+        nonCapture: zh ? '非捕獲群組（只用來分組，不記錄結果）' : 'Non-capturing group',
+        lookahead: zh ? '正向先行斷言（後方必須緊接）' : 'Positive lookahead (must be followed by)',
+        negLookahead: zh ? '負向先行斷言（後方不可緊接）' : 'Negative lookahead (must not be followed by)',
+        lookbehind: zh ? '正向後行斷言（前方必須緊接）' : 'Positive lookbehind (must be preceded by)',
+        negLookbehind: zh ? '負向後行斷言（前方不可緊接）' : 'Negative lookbehind (must not be preceded by)'
+      };
+      text = gMap[node.groupKind] || (zh ? '群組' : 'Group');
+      break;
+    }
+    case 'quantifierOnly':
+      text = zh ? '獨立量詞（前方沒有可重複的元素）' : 'Standalone quantifier (no preceding token)';
+      break;
+    default:
+      text = node.raw;
+  }
+  if (node.quantifier && node.kind !== 'quantifierOnly') {
+    text += (zh ? ' · ' : ' — ') + describeQuantifier(node.quantifier, lang);
+  }
+  return text;
+}
+
+function flattenAST(nodes, out = []) {
+  for (const node of nodes) {
+    out.push(node);
+    if (node.children && node.children.length) flattenAST(node.children, out);
+  }
+  return out;
+}
+
+const FLAG_INFO = [
+  { flag: 'g', en: 'Global — find all matches', 'zh-TW': '全域 — 尋找全部匹配' },
+  { flag: 'i', en: 'Ignore case — A matches a', 'zh-TW': '忽略大小寫 — A 視同 a' },
+  { flag: 'm', en: 'Multiline — ^ and $ match line edges', 'zh-TW': '多行 — ^ / $ 匹配每行頭尾' },
+  { flag: 's', en: 'Dotall — dot (.) matches newlines', 'zh-TW': '單行 — 點號 (.) 含換行符' },
+  { flag: 'u', en: 'Unicode — full code point & \\p{} support', 'zh-TW': 'Unicode — 支援完整碼點與 \\p{}' }
+];
+
+const TEMPLATES = [
+  {
+    id: 'email',
+    title: { en: 'Email address', 'zh-TW': '電子信箱' },
+    note: { en: 'Captures username and domain with named groups', 'zh-TW': '使用命名群組分別擷取帳號與網域' },
+    pattern: '(?<user>[\\w.+-]+)@(?<domain>[\\w-]+(?:\\.[\\w-]+)+)',
+    flags: 'g',
+    replacement: '$<user> [at] $<domain>',
+    sample: [
+      'Support team: help@taione.tw',
+      'Sales desk: hello.world+reg@example.org',
+      'Invalid note: user@localhost (missing TLD)',
+      'Archive: dev-ops@sub.domain.co.jp'
+    ].join('\n')
+  },
+  {
+    id: 'tw-mobile',
+    title: { en: 'Taiwan mobile number', 'zh-TW': '台灣手機號碼' },
+    note: { en: 'Matches 09xx-xxx-xxx with optional hyphens or spaces', 'zh-TW': '匹配 09 開頭十碼手機，允許連字號或空白分隔' },
+    pattern: '(?<!\\d)(09\\d{2})[-\\s]?(\\d{3})[-\\s]?(\\d{3})(?!\\d)',
+    flags: 'g',
+    replacement: '$1-$2-$3',
+    sample: [
+      '聯絡人 A：0912345678',
+      '聯絡人 B：0922-345-678',
+      '聯絡人 C：0988 123 456',
+      '訂單編號：091234567890（非手機）'
+    ].join('\n')
+  },
+  {
+    id: 'intl-phone',
+    title: { en: 'International phone', 'zh-TW': '國際電話號碼' },
+    note: { en: 'Matches +country code followed by grouped digits', 'zh-TW': '匹配 +國碼與分隔數字的國際電話格式' },
+    pattern: '\\+(\\d{1,3})[-\\s]?(\\(?\\d{1,4}\\)?)[-\\s]?(\\d{3,4})[-\\s]?(\\d{3,4})',
+    flags: 'g',
+    replacement: '+$1 $2-$3-$4',
+    sample: [
+      'Taipei: +886 912-345-678',
+      'Tokyo: +81-3-1234-5678',
+      'US: +1 (415) 555-0199'
+    ].join('\n')
+  },
+  {
+    id: 'url',
+    title: { en: 'HTTP/HTTPS URL', 'zh-TW': 'HTTP / HTTPS 網址' },
+    note: { en: 'Extracts protocol, host, and optional path', 'zh-TW': '擷取通訊協定、主機名稱與選填路徑' },
+    pattern: '(https?):\\/\\/([a-zA-Z0-9.-]+(?::\\d+)?)(\\/[^\\s]*)?',
+    flags: 'g',
+    replacement: '$2',
+    sample: [
+      'Docs: https://example.org/docs/regex?lang=en',
+      'Local test: http://localhost:4173/preview',
+      'Plain text: example.org without protocol'
+    ].join('\n')
+  },
+  {
+    id: 'iso-date',
+    title: { en: 'ISO date (YYYY-MM-DD)', 'zh-TW': '日期格式 YYYY-MM-DD' },
+    note: { en: 'Captures year, month (01–12), and day (01–31)', 'zh-TW': '擷取年、月 (01–12) 與日 (01–31)' },
+    pattern: '\\b(\\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])\\b',
+    flags: 'g',
+    replacement: '$1/$2/$3',
+    sample: [
+      'Release: 2026-12-26',
+      'Review: 2027-01-15',
+      'Invalid month: 2026-13-02',
+      'Invalid day: 2026-04-32'
+    ].join('\n')
+  },
+  {
+    id: 'semver',
+    title: { en: 'Semantic version', 'zh-TW': '語意化版號 SemVer' },
+    note: { en: 'Parses major.minor.patch and optional prerelease tag', 'zh-TW': '解析主版號、次版號、修補號與預發布標籤' },
+    pattern: '\\bv?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?\\b',
+    flags: 'g',
+    replacement: 'major=$1 minor=$2 patch=$3',
+    sample: [
+      'Stable: v2.14.3',
+      'Preview: 1.0.0-beta.2',
+      'Tag: v0.9.1-rc1'
+    ].join('\n')
+  },
+  {
+    id: 'ipv4',
+    title: { en: 'IPv4 address', 'zh-TW': 'IPv4 位址' },
+    note: { en: 'Validates each octet stays inside 0–255', 'zh-TW': '驗證四組數字皆落於 0–255 範圍內' },
+    pattern: '\\b((?:25[0-5]|2[0-4]\\d|1?\\d?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)){3})\\b',
+    flags: 'g',
+    replacement: '[$1]',
+    sample: [
+      'Gateway: 192.168.1.1',
+      'DNS: 8.8.8.8',
+      'Invalid: 999.10.0.1',
+      'Loopback: 127.0.0.1'
+    ].join('\n')
+  },
+  {
+    id: 'hex-color',
+    title: { en: 'Hex color code', 'zh-TW': '十六進位色碼' },
+    note: { en: 'Matches #RGB, #RRGGBB, or #RRGGBBAA', 'zh-TW': '匹配 3、6 或 8 碼的 CSS 十六進位色碼' },
+    pattern: '#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\\b',
+    flags: 'g',
+    replacement: '$&',
+    sample: [
+      'Paper: #f5f3ec',
+      'Pine: #345747',
+      'Short: #fff',
+      'Alpha: #2c382f80',
+      'Not hex: #12345z'
+    ].join('\n')
+  },
+  {
+    id: 'strong-password',
+    title: { en: 'Strong password check', 'zh-TW': '強密碼檢查（先行斷言）' },
+    note: { en: '8+ chars with upper, lower, digit, and symbol', 'zh-TW': '示範 lookahead：至少 8 碼且含大小寫、數字與符號' },
+    pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9\\s]).{8,}$',
+    flags: 'gm',
+    replacement: '[STRONG] $&',
+    sample: [
+      'weakpass',
+      'NoSymbol123',
+      'Good!Pass99',
+      'Tai0ne#2026'
+    ].join('\n')
+  },
+  {
+    id: 'markdown-link',
+    title: { en: 'Markdown links', 'zh-TW': 'Markdown 連結擷取' },
+    note: { en: 'Extracts label text and target URL cleanly', 'zh-TW': '擷取 [顯示文字] 與 (連結網址)' },
+    pattern: '\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)',
+    flags: 'g',
+    replacement: '$1 -> $2',
+    sample: [
+      'Read [Regex Guide](https://example.org/guide) first.',
+      'Compare [Release Notes](https://example.org/notes).',
+      'Skip [Draft](relative/path).'
+    ].join('\n')
+  },
+  {
+    id: 'duplicate-words',
+    title: { en: 'Duplicate words', 'zh-TW': '重複單字偵測' },
+    note: { en: 'Uses backreference \\1 to catch repeated words', 'zh-TW': '示範反向參照 \\1 抓出連續重複單字' },
+    pattern: '\\b(\\w+)\\s+\\1\\b',
+    flags: 'gi',
+    replacement: '$1',
+    sample: [
+      'This is a a clean test sentence.',
+      'Check the The repeated words here.',
+      'Nothing duplicated on this line.'
+    ].join('\n')
+  },
+  {
+    id: 'trim-spaces',
+    title: { en: 'Collapse extra spaces', 'zh-TW': '整理多餘空白' },
+    note: { en: 'Replaces repeated horizontal spaces with one', 'zh-TW': '將連續空格或 Tab 壓縮成單一空格' },
+    pattern: '[ \\t]{2,}',
+    flags: 'g',
+    replacement: ' ',
+    sample: [
+      'alpha    beta\t\tgamma',
+      'one   two     three'
+    ].join('\n')
+  }
+];
+
+const CHEATSHEET = [
+  // Anchors
+  { cat: 'anchors', token: '^', insert: '^', en: 'Start of string or line (with m)', 'zh-TW': '字串或行首（搭配 m 旗標）' },
+  { cat: 'anchors', token: '$', insert: '$', en: 'End of string or line (with m)', 'zh-TW': '字串或行尾（搭配 m 旗標）' },
+  { cat: 'anchors', token: '\\b', insert: '\\b', en: 'Word boundary', 'zh-TW': '單字邊界' },
+  { cat: 'anchors', token: '\\B', insert: '\\B', en: 'Non-word boundary', 'zh-TW': '非單字邊界' },
+  // Classes
+  { cat: 'classes', token: '.', insert: '.', en: 'Any char except newline', 'zh-TW': '任意字元（不含換行，除非開 s）' },
+  { cat: 'classes', token: '\\d', insert: '\\d', en: 'Digit (0–9)', 'zh-TW': '數字 (0–9)' },
+  { cat: 'classes', token: '\\D', insert: '\\D', en: 'Non-digit', 'zh-TW': '非數字' },
+  { cat: 'classes', token: '\\w', insert: '\\w', en: 'Word char (A–Z, a–z, 0–9, _)', 'zh-TW': '單字字元（英數底線）' },
+  { cat: 'classes', token: '\\W', insert: '\\W', en: 'Non-word char', 'zh-TW': '非單字字元' },
+  { cat: 'classes', token: '\\s', insert: '\\s', en: 'Whitespace (space, tab, newline)', 'zh-TW': '空白字元（空格/Tab/換行）' },
+  { cat: 'classes', token: '\\S', insert: '\\S', en: 'Non-whitespace', 'zh-TW': '非空白字元' },
+  { cat: 'classes', token: '[abc]', insert: '[abc]', en: 'Any listed char (set)', 'zh-TW': '字元集合：a、b 或 c' },
+  { cat: 'classes', token: '[^abc]', insert: '[^abc]', en: 'Any char NOT listed', 'zh-TW': '排除字元集合' },
+  { cat: 'classes', token: '[a-z]', insert: '[a-z]', en: 'Character range', 'zh-TW': '字元範圍（小寫 a–z）' },
+  // Quantifiers
+  { cat: 'quantifiers', token: '*', insert: '*', en: '0 or more times', 'zh-TW': '0 次以上' },
+  { cat: 'quantifiers', token: '+', insert: '+', en: '1 or more times', 'zh-TW': '1 次以上' },
+  { cat: 'quantifiers', token: '?', insert: '?', en: '0 or 1 time (optional)', 'zh-TW': '0 或 1 次（選填）' },
+  { cat: 'quantifiers', token: '{n}', insert: '{3}', en: 'Exactly n times', 'zh-TW': '恰好 n 次' },
+  { cat: 'quantifiers', token: '{n,}', insert: '{2,}', en: 'At least n times', 'zh-TW': '至少 n 次' },
+  { cat: 'quantifiers', token: '{n,m}', insert: '{2,5}', en: 'Between n and m times', 'zh-TW': 'n 到 m 次' },
+  { cat: 'quantifiers', token: '*?', insert: '*?', en: 'Lazy (match as few as possible)', 'zh-TW': '懶惰模式（匹配越少越好）' },
+  { cat: 'quantifiers', token: '+?', insert: '+?', en: 'Lazy 1 or more', 'zh-TW': '懶惰 1 次以上' },
+  // Groups
+  { cat: 'groups', token: '(...)', insert: '()', en: 'Capturing group', 'zh-TW': '捕獲群組（$1, $2…）' },
+  { cat: 'groups', token: '(?:...)', insert: '(?:)', en: 'Non-capturing group', 'zh-TW': '非捕獲群組' },
+  { cat: 'groups', token: '(?<n>...)', insert: '(?<name>)', en: 'Named capturing group', 'zh-TW': '命名捕獲群組' },
+  { cat: 'groups', token: 'a|b', insert: '|', en: 'Alternation (OR)', 'zh-TW': '或者（左或右皆可）' },
+  { cat: 'groups', token: '(?=...)', insert: '(?=)', en: 'Positive lookahead', 'zh-TW': '正向先行斷言' },
+  { cat: 'groups', token: '(?!...)', insert: '(?!)', en: 'Negative lookahead', 'zh-TW': '負向先行斷言' },
+  { cat: 'groups', token: '(?<=...)', insert: '(?<=)', en: 'Positive lookbehind', 'zh-TW': '正向後行斷言' },
+  { cat: 'groups', token: '(?<!...)', insert: '(?<!)', en: 'Negative lookbehind', 'zh-TW': '負向後行斷言' },
+  { cat: 'groups', token: '\\1', insert: '\\1', en: 'Backreference to group 1', 'zh-TW': '反向參照第 1 群組' },
+  // Flags & Replacement
+  { cat: 'flags', token: 'g', insert: '', flagToggle: 'g', en: 'Global: find every match', 'zh-TW': '全域：找出所有匹配' },
+  { cat: 'flags', token: 'i', insert: '', flagToggle: 'i', en: 'Case-insensitive', 'zh-TW': '忽略大小寫' },
+  { cat: 'flags', token: 'm', insert: '', flagToggle: 'm', en: 'Multiline ^ and $', 'zh-TW': '多行模式 ^ / $' },
+  { cat: 'flags', token: 's', insert: '', flagToggle: 's', en: 'Dot matches newline', 'zh-TW': '點號 (.) 匹配換行' },
+  { cat: 'flags', token: 'u', insert: '', flagToggle: 'u', en: 'Unicode full mode', 'zh-TW': 'Unicode 完整模式' },
+  // Escapes & Unicode
+  { cat: 'escapes', token: '\\n', insert: '\\n', en: 'Newline (LF)', 'zh-TW': '換行符號' },
+  { cat: 'escapes', token: '\\t', insert: '\\t', en: 'Tab character', 'zh-TW': 'Tab 定位字元' },
+  { cat: 'escapes', token: '\\.', insert: '\\.', en: 'Literal dot (escape special char)', 'zh-TW': '跳脫特殊字元（如 \.）' },
+  { cat: 'escapes', token: '\\p{L}', insert: '\\p{L}', en: 'Any Unicode letter (needs u flag)', 'zh-TW': '任意語言字母（需開 u）' },
+  { cat: 'escapes', token: '\\p{Han}', insert: '\\p{Han}', en: 'CJK Han characters (needs u flag)', 'zh-TW': '中文漢字（需開 u）' },
+  { cat: 'escapes', token: '$1 / $&', insert: '', en: 'Replace with group 1 / full match', 'zh-TW': '取代用：第 1 群組 / 完整匹配' }
+];
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(str) {
+  const padded = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function encodeShareHash(state) {
+  const payload = {
+    p: String(state.pattern ?? ''),
+    f: normalizeFlags(state.flags),
+    t: String(state.sample ?? ''),
+    r: String(state.replacement ?? '')
+  };
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  return '#s=' + bytesToBase64Url(bytes);
+}
+
+function decodeShareHash(hashStr) {
+  if (!hashStr || !hashStr.startsWith('#s=')) return null;
+  try {
+    const raw = hashStr.slice(3).trim();
+    if (!raw || raw.length > 100000) return null;
+    const json = new TextDecoder().decode(base64UrlToBytes(raw));
+    const parsed = JSON.parse(json);
+    if (!parsed || typeof parsed !== 'object') return null;
+    if (typeof parsed.p !== 'string') return null;
+    return {
+      pattern: parsed.p.slice(0, 5000),
+      flags: normalizeFlags(parsed.f),
+      sample: typeof parsed.t === 'string' ? parsed.t.slice(0, REGEX_MAX_TEXT) : '',
+      replacement: typeof parsed.r === 'string' ? parsed.r.slice(0, 5000) : ''
+    };
+  } catch {
+    return null;
+  }
+}
+
+function validateSavedList(data) {
+  if (!Array.isArray(data)) return [];
+  const out = [];
+  for (const item of data.slice(0, 200)) {
+    if (!item || typeof item !== 'object') continue;
+    if (typeof item.pattern !== 'string' || !item.pattern.trim()) continue;
+    out.push({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.slice(0, 64) : ('s_' + Math.random().toString(36).slice(2, 10)),
+      name: typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0, 80) : item.pattern.slice(0, 32),
+      pattern: item.pattern.slice(0, 5000),
+      flags: normalizeFlags(item.flags),
+      sample: typeof item.sample === 'string' ? item.sample.slice(0, REGEX_MAX_TEXT) : '',
+      replacement: typeof item.replacement === 'string' ? item.replacement.slice(0, 5000) : '',
+      createdAt: typeof item.createdAt === 'string' ? item.createdAt.slice(0, 32) : new Date().toISOString().slice(0, 10)
+    });
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    ALLOWED_FLAGS,
+    REGEX_MAX_MATCHES,
+    REGEX_MAX_TEXT,
+    FLAG_INFO,
+    TEMPLATES,
+    CHEATSHEET,
+    normalizeFlags,
+    detectReDoS,
+    runRegex,
+    runReplace,
+    parseRegex,
+    describeNode,
+    describeQuantifier,
+    flattenAST,
+    encodeShareHash,
+    decodeShareHash,
+    validateSavedList
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'regex-lab.language';
+const SAVED_KEY = 'regex-lab.saved';
+const WORK_KEY = 'regex-lab.workspace';
+const MOBILE_MQ = matchMedia('(max-width: 899px)');
+
+const UI = {
+  en: {
+    appTitle: 'Regex Lab',
+    share: 'Share',
+    shareLink: 'Copy share link',
+    patternLabel: 'Regular expression pattern',
+    patternPlaceholder: 'Enter regex pattern…',
+    flagsLabel: 'Regex flags',
+    copyRegex: 'Copy /…/',
+    savePattern: 'Save',
+    clearShort: 'Clear',
+    runAnyway: 'Run anyway',
+    testTextTitle: 'Test string',
+    testPlaceholder: 'Paste or type test text here…',
+    copy: 'Copy',
+    tabMatches: 'Matches',
+    tabExplain: 'Explain',
+    tabReplace: 'Replace',
+    tabTemplates: 'Templates',
+    tabCheat: 'Cheat',
+    tabMatchesGroups: 'Matches & Groups',
+    tabReplacePreview: 'Replace preview',
+    tabCheatSheet: 'Cheat sheet',
+    copyJson: 'Copy JSON',
+    replaceWith: 'Replace with',
+    replacePlaceholder: 'e.g. $1-$2 or $<user>',
+    copyResult: 'Copy result',
+    replaceHint: 'Supports $&, $1, $2, $<name>, $$, \\n, \\t',
+    explainHint: 'Click any row to highlight that segment in the pattern.',
+    savedTitle: 'Saved locally',
+    builtInTitle: 'Common templates',
+    exportJson: 'Export JSON',
+    importJson: 'Import JSON',
+    cheatSearchPlaceholder: 'Filter syntax, e.g. digit, lookahead…',
+    cheatHint: 'Tap an item to insert it at the cursor in the pattern.',
+    saveDialogTitle: 'Save pattern',
+    saveNameLabel: 'Snippet name',
+    saveNamePlaceholder: 'e.g. Support email extractor',
+    cancel: 'Cancel',
+    saveConfirm: 'Save',
+    privacyNote: 'Everything runs 100% locally in your browser. Patterns, test strings, and saved snippets never leave your device.',
+    noPattern: 'Enter a pattern above to start matching.',
+    noMatches: 'No matches found.',
+    matchOne: '1 match',
+    matchMany: '{n} matches',
+    matchTruncated: '{n}+ matches (display capped)',
+    charsCount: '{n} chars',
+    groupsCount: '{n} groups',
+    fullMatch: 'Full match',
+    emptyGroup: '(not matched)',
+    legendMatch: 'Match',
+    legendGroup: 'Group {n}',
+    warnNested: 'Potentially slow pattern detected (nested quantifiers). Auto-run paused for safety.',
+    warnAlt: 'Potentially slow pattern detected (repeated alternation). Auto-run paused for safety.',
+    warnLong: 'Test string exceeds 200,000 characters limit.',
+    invalidRegex: 'Invalid pattern: ',
+    copied: 'Copied to clipboard.',
+    copyFailed: 'Copy failed — select and copy manually.',
+    shareCopied: 'Private link copied (stored only in #hash).',
+    savedOk: 'Saved locally.',
+    deletedOk: 'Removed.',
+    noSaved: 'No saved patterns yet. Click Save to keep one here.',
+    loadedTpl: 'Loaded: {name}',
+    insertedToken: 'Inserted {tok}',
+    flagToggled: 'Flag /{f}/ toggled',
+    exportedOk: 'JSON backup exported.',
+    importedOk: 'Imported {n} saved pattern(s).',
+    importInvalid: 'Invalid backup JSON file.',
+    deleteLabel: 'Delete',
+    noCheatMatch: 'No matching syntax found.',
+    emptyExplain: 'Type a regular expression to see a plain-language breakdown.',
+    catAnchors: 'Anchors',
+    catClasses: 'Character classes',
+    catQuantifiers: 'Quantifiers',
+    catGroups: 'Groups & lookaround',
+    catFlags: 'Flags',
+    catEscapes: 'Escapes & replacement'
+  },
+  'zh-TW': {
+    appTitle: '正規表達式除錯器',
+    share: '分享',
+    shareLink: '複製分享連結',
+    patternLabel: '正規表達式',
+    patternPlaceholder: '輸入正則表達式…',
+    flagsLabel: '旗標選項',
+    copyRegex: '複製 /…/',
+    savePattern: '收藏',
+    clearShort: '清空',
+    runAnyway: '仍要執行',
+    testTextTitle: '測試文字',
+    testPlaceholder: '在此貼上或輸入測試文字…',
+    copy: '複製',
+    tabMatches: '匹配',
+    tabExplain: '拆解',
+    tabReplace: '取代',
+    tabTemplates: '範本',
+    tabCheat: '速查',
+    tabMatchesGroups: '匹配與群組',
+    tabReplacePreview: '取代預覽',
+    tabCheatSheet: '離線速查表',
+    copyJson: '複製 JSON',
+    replaceWith: '取代為',
+    replacePlaceholder: '例如 $1-$2 或 $<user>',
+    copyResult: '複製結果',
+    replaceHint: '支援 $&、$1、$2、$<name>、$$、\\n、\\t',
+    explainHint: '點擊任一列可在正則輸入框反白對應區段。',
+    savedTitle: '本機收藏',
+    builtInTitle: '常見範本庫',
+    exportJson: '匯出 JSON',
+    importJson: '匯入 JSON',
+    cheatSearchPlaceholder: '篩選語法，例如 數字、斷言、lazy…',
+    cheatHint: '點擊任一語法即可插入到正則游標位置。',
+    saveDialogTitle: '收藏正則表達式',
+    saveNameLabel: '收藏名稱',
+    saveNamePlaceholder: '例如：客服信箱擷取',
+    cancel: '取消',
+    saveConfirm: '儲存',
+    privacyNote: '100% 純本機運算：正則語法、測試文字與收藏皆只保存在你的裝置，不會上傳任何伺服器。',
+    noPattern: '請在上方輸入正則表達式以開始匹配。',
+    noMatches: '沒有找到匹配結果。',
+    matchOne: '1 筆匹配',
+    matchMany: '{n} 筆匹配',
+    matchTruncated: '{n}+ 筆匹配（已達顯示上限）',
+    charsCount: '{n} 字元',
+    groupsCount: '{n} 個群組',
+    fullMatch: '完整匹配',
+    emptyGroup: '（未匹配）',
+    legendMatch: '匹配',
+    legendGroup: '群組 {n}',
+    warnNested: '偵測到巢狀量詞，可能造成嚴重回溯卡頓；為保護裝置已暫停自動執行。',
+    warnAlt: '偵測到重複分支結構，可能造成嚴重回溯卡頓；為保護裝置已暫停自動執行。',
+    warnLong: '測試文字超過 200,000 字元上限。',
+    invalidRegex: '語法錯誤：',
+    copied: '已複製到剪貼簿。',
+    copyFailed: '複製失敗，請手動選取複製。',
+    shareCopied: '已複製分享連結（內容僅存於網址 #hash，不上傳）。',
+    savedOk: '已儲存至本機收藏。',
+    deletedOk: '已移除收藏。',
+    noSaved: '尚無本機收藏。按上方「收藏」即可保存常用規則。',
+    loadedTpl: '已載入：{name}',
+    insertedToken: '已插入 {tok}',
+    flagToggled: '已切換旗標 /{f}/',
+    exportedOk: '已匯出 JSON 備份。',
+    importedOk: '已匯入 {n} 筆收藏。',
+    importInvalid: 'JSON 備份格式無法辨識。',
+    deleteLabel: '刪除',
+    noCheatMatch: '找不到符合條件的語法。',
+    emptyExplain: '輸入正則表達式後，這裡會逐段白話拆解。',
+    catAnchors: '邊界與錨點',
+    catClasses: '字元類別',
+    catQuantifiers: '量詞（重複次數）',
+    catGroups: '群組與斷言',
+    catFlags: '旗標',
+    catEscapes: '跳脫字元與取代'
+  }
+};
+
+const CAT_LABELS = {
+  anchors: 'catAnchors',
+  classes: 'catClasses',
+  quantifiers: 'catQuantifiers',
+  groups: 'catGroups',
+  flags: 'catFlags',
+  escapes: 'catEscapes'
+};
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try {
+  choice ||= matchLanguage(localStorage.getItem('archive:regex-lab:v001:' + LANG_KEY));
+} catch {}
+
+let currentLang = choice || detectLanguage(navigator.languages, navigator.language);
+const uiLang = () => (currentLang === 'zh-TW' ? 'zh-TW' : 'en');
+const tr = (key, vars) => {
+  const dict = UI[uiLang()] || UI.en;
+  let str = dict[key] ?? UI.en[key] ?? key;
+  if (vars) {
+    for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+};
+
+// State
+const defaultTpl = TEMPLATES[0];
+let state = {
+  pattern: defaultTpl.pattern,
+  flags: defaultTpl.flags,
+  sample: defaultTpl.sample,
+  replacement: defaultTpl.replacement
+};
+let savedSnippets = [];
+let initialSnapshot = '';
+let lastMatches = [];
+let desktopLeftTab = 'matches';
+let desktopRightTab = 'explain';
+let mobileTab = 'matches';
+let toastTimer = 0;
+let forceRunOnce = false;
+let activeTokenIdx = -1;
+
+// DOM references
+const language = el('language');
+const helpDialog = el('helpDialog');
+const saveDialog = el('saveDialog');
+const toast = el('toast');
+const patternInput = el('patternInput');
+const testText = el('testText');
+const highlightBackdrop = el('highlightBackdrop');
+const replaceInput = el('replaceInput');
+const replaceOutput = el('replaceOutput');
+const matchSummary = el('matchSummary');
+const evalTime = el('evalTime');
+const patternAlert = el('patternAlert');
+const patternAlertText = el('patternAlertText');
+const forceRunBtn = el('forceRunBtn');
+const textLength = el('textLength');
+const groupLegend = el('groupLegend');
+const matchesMeta = el('matchesMeta');
+const matchesList = el('matchesList');
+const breakdownList = el('breakdownList');
+const savedList = el('savedList');
+const templateList = el('templateList');
+const cheatSearch = el('cheatSearch');
+const cheatList = el('cheatList');
+const workspace = document.querySelector('.workspace');
+const flagButtons = [...document.querySelectorAll('#flagsGroup .flag-btn')];
+
+function showToast(message, durationMs = 1900) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+async function copyText(str, okMsg) {
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(str);
+      showToast(okMsg || tr('copied'));
+      return true;
+    }
+  } catch {}
+  // Fallback for file:// or restricted contexts
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    showToast(ok ? (okMsg || tr('copied')) : tr('copyFailed'));
+    return ok;
+  } catch {
+    showToast(tr('copyFailed'));
+    return false;
+  }
+}
+
+function loadStorage() {
+  try {
+    const rawSaved = localStorage.getItem('archive:regex-lab:v001:' + SAVED_KEY);
+    if (rawSaved) savedSnippets = validateSavedList(JSON.parse(rawSaved));
+  } catch {
+    savedSnippets = [];
+  }
+
+  // Share hash takes precedence over last workspace
+  const fromHash = decodeShareHash(location.hash);
+  if (fromHash) {
+    state = fromHash;
+    return;
+  }
+  try {
+    const rawWork = localStorage.getItem('archive:regex-lab:v001:' + WORK_KEY);
+    if (rawWork) {
+      const parsed = JSON.parse(rawWork);
+      if (parsed && typeof parsed === 'object' && typeof parsed.pattern === 'string') {
+        state = {
+          pattern: parsed.pattern.slice(0, 5000),
+          flags: normalizeFlags(parsed.flags),
+          sample: typeof parsed.sample === 'string' ? parsed.sample.slice(0, REGEX_MAX_TEXT) : '',
+          replacement: typeof parsed.replacement === 'string' ? parsed.replacement.slice(0, 5000) : ''
+        };
+      }
+    }
+  } catch {
+    // Ignore corrupt workspace cache cleanly
+  }
+}
+
+function persistWorkspace() {
+  try {
+    localStorage.setItem('archive:regex-lab:v001:' + WORK_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function persistSaved() {
+  try {
+    localStorage.setItem('archive:regex-lab:v001:' + SAVED_KEY, JSON.stringify(savedSnippets));
+  } catch {}
+}
+
+// Used by site.js canApplyUpdate() to avoid reloading over active edits.
+function isDirtySession() {
+  return JSON.stringify(state) !== initialSnapshot;
+}
+window.isDirtySession = isDirtySession;
+
+function syncInputsFromState() {
+  patternInput.value = state.pattern;
+  testText.value = state.sample;
+  replaceInput.value = state.replacement;
+  for (const btn of flagButtons) {
+    const active = state.flags.includes(btn.dataset.flag);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+}
+
+function renderHighlight(matches) {
+  const text = state.sample;
+  const frag = document.createDocumentFragment();
+  if (!matches.length) {
+    frag.append(document.createTextNode(text + (text.endsWith('\n') ? ' ' : '')));
+    highlightBackdrop.replaceChildren(frag);
+    return;
+  }
+
+  let cursor = 0;
+  matches.forEach((m, mi) => {
+    if (m.index < cursor || m.end === m.index) return;
+    if (m.index > cursor) frag.append(document.createTextNode(text.slice(cursor, m.index)));
+
+    const mSpan = document.createElement('mark');
+    mSpan.className = mi % 2 === 1 ? 'hl-match hl-alt' : 'hl-match';
+
+    // Render non-overlapping inner capture group highlights when indices are available
+    const validGroups = m.groups
+      .filter(g => Number.isInteger(g.start) && Number.isInteger(g.end) && g.start >= m.index && g.end <= m.end && g.end > g.start)
+      .sort((a, b) => a.start - b.start || b.end - a.end);
+
+    let gCursor = m.index;
+    for (const g of validGroups) {
+      if (g.start < gCursor) continue;
+      if (g.start > gCursor) mSpan.append(document.createTextNode(text.slice(gCursor, g.start)));
+      const gs = document.createElement('span');
+      const colorSlot = ((g.index - 1) % 4) + 1;
+      gs.className = 'hl-g' + colorSlot;
+      gs.textContent = text.slice(g.start, g.end);
+      mSpan.append(gs);
+      gCursor = g.end;
+    }
+    if (gCursor < m.end) mSpan.append(document.createTextNode(text.slice(gCursor, m.end)));
+
+    frag.append(mSpan);
+    cursor = m.end;
+  });
+
+  if (cursor < text.length) frag.append(document.createTextNode(text.slice(cursor)));
+  if (text.endsWith('\n')) frag.append(document.createTextNode(' '));
+  highlightBackdrop.replaceChildren(frag);
+}
+
+function renderLegend(matches) {
+  const frag = document.createDocumentFragment();
+  if (matches.length) {
+    const mChip = document.createElement('span');
+    mChip.className = 'legend-chip lg-m';
+    mChip.textContent = tr('legendMatch');
+    frag.append(mChip);
+
+    const seen = new Map();
+    for (const m of matches) {
+      for (const g of m.groups) {
+        if (!seen.has(g.index) && g.value !== null) seen.set(g.index, g.name || null);
+      }
+    }
+    for (const [idx, name] of [...seen.entries()].sort((a, b) => a[0] - b[0]).slice(0, 8)) {
+      const chip = document.createElement('span');
+      chip.className = 'legend-chip lg-g' + (((idx - 1) % 4) + 1);
+      chip.textContent = name ? `$${idx} <${name}>` : tr('legendGroup', { n: idx });
+      frag.append(chip);
+    }
+  }
+  groupLegend.replaceChildren(frag);
+}
+
+function renderMatches(res) {
+  if (res.empty) {
+    matchesMeta.textContent = '';
+    matchesList.replaceChildren(makeEmpty(tr('noPattern')));
+    return;
+  }
+  if (!res.ok) {
+    matchesMeta.textContent = '';
+    matchesList.replaceChildren(makeEmpty(res.error ? tr('invalidRegex') + res.error : tr(res.warning === 'textTooLong' ? 'warnLong' : res.warning === 'repeatedAlternation' ? 'warnAlt' : 'warnNested')));
+    return;
+  }
+  if (!res.matches.length) {
+    matchesMeta.textContent = '';
+    matchesList.replaceChildren(makeEmpty(tr('noMatches')));
+    return;
+  }
+
+  const totalGroups = res.matches.reduce((acc, m) => acc + m.groups.length, 0);
+  matchesMeta.textContent = totalGroups ? tr('groupsCount', { n: totalGroups }) : '';
+
+  const frag = document.createDocumentFragment();
+  res.matches.slice(0, 120).forEach((m, i) => {
+    const card = document.createElement('article');
+    card.className = 'match-item';
+
+    const head = document.createElement('div');
+    head.className = 'match-item-head';
+    const label = document.createElement('span');
+    label.textContent = `#${i + 1} · [${m.index}..${m.end}]`;
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'mini-btn';
+    copyBtn.textContent = tr('copy');
+    copyBtn.onclick = () => copyText(m.text);
+    head.append(label, copyBtn);
+
+    const val = document.createElement('div');
+    val.className = 'match-val';
+    val.dir = 'ltr';
+    val.textContent = m.text === '' ? '""' : m.text;
+    card.append(head, val);
+
+    if (m.groups.length) {
+      const gWrap = document.createElement('div');
+      gWrap.className = 'group-rows';
+      for (const g of m.groups) {
+        const row = document.createElement('div');
+        row.className = 'group-row';
+        const badge = document.createElement('span');
+        badge.className = 'group-badge gb-' + (((g.index - 1) % 4) + 1);
+        badge.textContent = g.name ? `$${g.index} <${g.name}>` : `$${g.index}`;
+        const gVal = document.createElement('span');
+        gVal.className = 'group-val';
+        gVal.dir = 'ltr';
+        gVal.textContent = g.value === null ? tr('emptyGroup') : g.value;
+        row.append(badge, gVal);
+        gWrap.append(row);
+      }
+      card.append(gWrap);
+    }
+    frag.append(card);
+  });
+  matchesList.replaceChildren(frag);
+}
+
+function renderBreakdown() {
+  if (!state.pattern) {
+    breakdownList.replaceChildren(makeEmpty(tr('emptyExplain')));
+    return;
+  }
+  const ast = parseRegex(state.pattern);
+  const flat = flattenAST(ast);
+  if (!flat.length) {
+    breakdownList.replaceChildren(makeEmpty(tr('emptyExplain')));
+    return;
+  }
+  const lang = uiLang();
+  const frag = document.createDocumentFragment();
+  flat.forEach((node, idx) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'token-row' + (idx === activeTokenIdx ? ' active' : '');
+    row.style.paddingInlineStart = (10 + Math.min(node.depth || 0, 5) * 14) + 'px';
+
+    const code = document.createElement('span');
+    let cls = 'token-code';
+    if (node.kind === 'group') cls += ' tk-group';
+    else if (node.kind === 'anchor') cls += ' tk-anchor';
+    else if (node.kind === 'alt') cls += ' tk-alt';
+    else if (node.kind === 'charSet') cls += ' tk-charSet';
+    code.className = cls;
+    code.dir = 'ltr';
+    code.textContent = node.raw.length > 26 ? node.raw.slice(0, 24) + '…' : node.raw;
+
+    const desc = document.createElement('span');
+    desc.className = 'token-desc';
+    desc.textContent = describeNode(node, lang);
+
+    row.append(code, desc);
+    row.onclick = () => {
+      activeTokenIdx = idx;
+      for (const r of breakdownList.querySelectorAll('.token-row')) r.classList.remove('active');
+      row.classList.add('active');
+      patternInput.focus();
+      try { patternInput.setSelectionRange(node.start, node.end); } catch {}
+    };
+    frag.append(row);
+  });
+  breakdownList.replaceChildren(frag);
+}
+
+function renderReplace() {
+  const rep = runReplace(state.pattern, state.flags, state.sample, state.replacement, { force: forceRunOnce });
+  if (!rep.ok) {
+    replaceOutput.textContent = rep.blocked
+      ? tr(rep.error === 'repeatedAlternation' ? 'warnAlt' : 'warnNested')
+      : rep.error === 'textTooLong' ? tr('warnLong') : (tr('invalidRegex') + rep.error);
+    return;
+  }
+  replaceOutput.textContent = rep.output;
+}
+
+function makeEmpty(text) {
+  const box = document.createElement('div');
+  box.className = 'empty-state';
+  box.textContent = text;
+  return box;
+}
+
+function evaluate() {
+  textLength.textContent = tr('charsCount', { n: state.sample.length });
+  const res = runRegex(state.pattern, state.flags, state.sample, { force: forceRunOnce });
+  forceRunOnce = false;
+  lastMatches = res.ok ? res.matches : [];
+
+  matchSummary.classList.remove('has-match', 'is-error', 'is-warn');
+  patternAlert.hidden = true;
+  patternAlert.classList.remove('is-warn');
+  forceRunBtn.hidden = true;
+
+  if (res.empty) {
+    matchSummary.textContent = tr('matchMany', { n: 0 });
+    evalTime.textContent = '0.0 ms';
+  } else if (!res.ok) {
+    evalTime.textContent = '—';
+    patternAlert.hidden = false;
+    if (res.error) {
+      matchSummary.textContent = 'Error';
+      matchSummary.classList.add('is-error');
+      patternAlertText.textContent = tr('invalidRegex') + res.error;
+    } else if (res.warning === 'textTooLong') {
+      matchSummary.textContent = 'Limit';
+      matchSummary.classList.add('is-warn');
+      patternAlert.classList.add('is-warn');
+      patternAlertText.textContent = tr('warnLong');
+    } else {
+      matchSummary.textContent = 'Guard';
+      matchSummary.classList.add('is-warn');
+      patternAlert.classList.add('is-warn');
+      patternAlertText.textContent = tr(res.warning === 'repeatedAlternation' ? 'warnAlt' : 'warnNested');
+      forceRunBtn.hidden = false;
+    }
+  } else {
+    evalTime.textContent = res.durationMs.toFixed(1) + ' ms';
+    if (res.truncated) {
+      matchSummary.textContent = tr('matchTruncated', { n: res.matches.length });
+      matchSummary.classList.add('has-match');
+    } else if (res.matches.length === 1) {
+      matchSummary.textContent = tr('matchOne');
+      matchSummary.classList.add('has-match');
+    } else if (res.matches.length > 1) {
+      matchSummary.textContent = tr('matchMany', { n: res.matches.length });
+      matchSummary.classList.add('has-match');
+    } else {
+      matchSummary.textContent = tr('matchMany', { n: 0 });
+    }
+  }
+
+  renderHighlight(lastMatches);
+  renderLegend(lastMatches);
+  renderMatches(res);
+  renderReplace();
+  renderBreakdown();
+  syncScroll();
+}
+
+function syncScroll() {
+  highlightBackdrop.scrollTop = testText.scrollTop;
+  highlightBackdrop.scrollLeft = testText.scrollLeft;
+}
+
+function renderSavedAndTemplates() {
+  const lang = uiLang();
+  // Saved list
+  if (!savedSnippets.length) {
+    savedList.replaceChildren(makeEmpty(tr('noSaved')));
+  } else {
+    const sFrag = document.createDocumentFragment();
+    for (const item of savedSnippets) {
+      const card = document.createElement('div');
+      card.className = 'tpl-card';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tpl-load';
+      const title = document.createElement('span');
+      title.className = 'tpl-title';
+      title.textContent = item.name;
+      const pat = document.createElement('span');
+      pat.className = 'tpl-pattern';
+      pat.dir = 'ltr';
+      pat.textContent = `/${item.pattern}/${item.flags}`;
+      btn.append(title, pat);
+      btn.onclick = () => {
+        state = {
+          pattern: item.pattern,
+          flags: item.flags,
+          sample: item.sample,
+          replacement: item.replacement
+        };
+        syncInputsFromState();
+        persistWorkspace();
+        evaluate();
+        showToast(tr('loadedTpl', { name: item.name }));
+        if (MOBILE_MQ.matches) setMobileTab('matches');
+      };
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'tpl-del';
+      del.setAttribute('aria-label', tr('deleteLabel') + ' ' + item.name);
+      del.textContent = '×';
+      del.onclick = () => {
+        savedSnippets = savedSnippets.filter(x => x.id !== item.id);
+        persistSaved();
+        renderSavedAndTemplates();
+        showToast(tr('deletedOk'));
+      };
+      card.append(btn, del);
+      sFrag.append(card);
+    }
+    savedList.replaceChildren(sFrag);
+  }
+
+  // Built-in templates
+  const tFrag = document.createDocumentFragment();
+  for (const tpl of TEMPLATES) {
+    const card = document.createElement('div');
+    card.className = 'tpl-card';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tpl-load';
+    const title = document.createElement('span');
+    title.className = 'tpl-title';
+    title.textContent = tpl.title[lang] || tpl.title.en;
+    const pat = document.createElement('span');
+    pat.className = 'tpl-pattern';
+    pat.dir = 'ltr';
+    pat.textContent = `/${tpl.pattern}/${tpl.flags}`;
+    const note = document.createElement('span');
+    note.className = 'tpl-note';
+    note.textContent = tpl.note[lang] || tpl.note.en;
+    btn.append(title, pat, note);
+    btn.onclick = () => {
+      state = {
+        pattern: tpl.pattern,
+        flags: tpl.flags,
+        sample: tpl.sample,
+        replacement: tpl.replacement
+      };
+      activeTokenIdx = -1;
+      syncInputsFromState();
+      persistWorkspace();
+      evaluate();
+      showToast(tr('loadedTpl', { name: tpl.title[lang] || tpl.title.en }));
+      if (MOBILE_MQ.matches) setMobileTab('matches');
+    };
+    card.append(btn);
+    tFrag.append(card);
+  }
+  templateList.replaceChildren(tFrag);
+}
+
+function insertAtPatternCursor(snippet) {
+  if (!snippet) return;
+  const start = patternInput.selectionStart ?? state.pattern.length;
+  const end = patternInput.selectionEnd ?? state.pattern.length;
+  const next = state.pattern.slice(0, start) + snippet + state.pattern.slice(end);
+  state.pattern = next;
+  patternInput.value = next;
+  const caret = snippet.endsWith(')') && snippet.length >= 2 && !snippet.includes('\\')
+    ? start + snippet.length - 1
+    : start + snippet.length;
+  persistWorkspace();
+  evaluate();
+  showToast(tr('insertedToken', { tok: snippet }));
+  if (!MOBILE_MQ.matches) {
+    patternInput.focus();
+    try { patternInput.setSelectionRange(caret, caret); } catch {}
+  }
+}
+
+function renderCheatSheet() {
+  const q = cheatSearch.value.trim().toLowerCase();
+  const lang = uiLang();
+  const grouped = new Map();
+  for (const item of CHEATSHEET) {
+    const desc = item[lang] || item.en;
+    if (q) {
+      const hay = (item.token + ' ' + item.en + ' ' + item['zh-TW'] + ' ' + item.cat).toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    if (!grouped.has(item.cat)) grouped.set(item.cat, []);
+    grouped.get(item.cat).push({ ...item, desc });
+  }
+  if (!grouped.size) {
+    cheatList.replaceChildren(makeEmpty(tr('noCheatMatch')));
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const [cat, items] of grouped.entries()) {
+    const heading = document.createElement('h3');
+    heading.className = 'cheat-cat-title';
+    heading.textContent = tr(CAT_LABELS[cat] || cat);
+    const grid = document.createElement('div');
+    grid.className = 'cheat-grid';
+    for (const item of items) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cheat-item';
+      const tok = document.createElement('span');
+      tok.className = 'cheat-token';
+      tok.dir = 'ltr';
+      tok.textContent = item.token;
+      const desc = document.createElement('span');
+      desc.className = 'cheat-desc';
+      desc.textContent = item.desc;
+      btn.append(tok, desc);
+      btn.onclick = () => {
+        if (item.flagToggle) {
+          toggleFlag(item.flagToggle);
+          showToast(tr('flagToggled', { f: item.flagToggle }));
+        } else if (item.insert) {
+          insertAtPatternCursor(item.insert);
+        } else {
+          copyText(item.token);
+        }
+      };
+      grid.append(btn);
+    }
+    frag.append(heading, grid);
+  }
+  cheatList.replaceChildren(frag);
+}
+
+function toggleFlag(flag) {
+  const set = new Set(state.flags.split(''));
+  if (set.has(flag)) set.delete(flag);
+  else set.add(flag);
+  state.flags = normalizeFlags([...set].join(''));
+  syncInputsFromState();
+  persistWorkspace();
+  evaluate();
+}
+
+function applyTabs() {
+  const panes = {
+    matches: el('paneMatches'),
+    replace: el('paneReplace'),
+    explain: el('paneExplain'),
+    templates: el('paneTemplates'),
+    cheat: el('paneCheat')
+  };
+  if (MOBILE_MQ.matches) {
+    workspace.dataset.mobileView = mobileTab;
+    for (const [name, node] of Object.entries(panes)) node.hidden = name !== mobileTab;
+    for (const btn of document.querySelectorAll('[data-mtab]')) {
+      const on = btn.dataset.mtab === mobileTab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  } else {
+    delete workspace.dataset.mobileView;
+    panes.matches.hidden = desktopLeftTab !== 'matches';
+    panes.replace.hidden = desktopLeftTab !== 'replace';
+    panes.explain.hidden = desktopRightTab !== 'explain';
+    panes.templates.hidden = desktopRightTab !== 'templates';
+    panes.cheat.hidden = desktopRightTab !== 'cheat';
+    for (const btn of document.querySelectorAll('[data-ltab]')) {
+      const on = btn.dataset.ltab === desktopLeftTab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    for (const btn of document.querySelectorAll('[data-rtab]')) {
+      const on = btn.dataset.rtab === desktopRightTab;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+}
+
+function setMobileTab(tab) {
+  mobileTab = tab;
+  applyTabs();
+}
+
+function translate() {
+  currentLang = choice || detectLanguage(navigator.languages, navigator.language);
+  const t = messages[currentLang] || messages.en;
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.title = tr('appTitle');
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('saveCloseBtn').setAttribute('aria-label', t.close);
+  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const node of document.querySelectorAll('[data-ui]')) node.textContent = tr(node.dataset.ui);
+  for (const node of document.querySelectorAll('[data-ui-placeholder]')) node.setAttribute('placeholder', tr(node.dataset.uiPlaceholder));
+  for (const node of document.querySelectorAll('[data-ui-aria]')) node.setAttribute('aria-label', tr(node.dataset.uiAria));
+  for (const node of document.querySelectorAll('[data-ui-title]')) node.setAttribute('title', tr(node.dataset.uiTitle));
+
+  const langKey = uiLang();
+  for (const btn of flagButtons) {
+    const info = FLAG_INFO.find(f => f.flag === btn.dataset.flag);
+    if (info) btn.setAttribute('title', info[langKey] || info.en);
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'regex-lab', v: ver, lang: currentLang });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  renderSavedAndTemplates();
+  renderCheatSheet();
+  evaluate();
+}
+
+// Initialize language options
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:regex-lab:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:regex-lab:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Wire controls
+el('help').onclick = () => helpDialog.showModal();
+
+el('shareBtn').onclick = () => {
+  const hash = encodeShareHash(state);
+  const url = location.href.split('#')[0] + hash;
+  if (location.protocol !== 'file:') {
+    try { history.replaceState(null, '', url); } catch {}
+  }
+  copyText(url, tr('shareCopied'));
+};
+
+patternInput.addEventListener('input', () => {
+  state.pattern = patternInput.value;
+  activeTokenIdx = -1;
+  persistWorkspace();
+  evaluate();
+});
+
+testText.addEventListener('input', () => {
+  state.sample = testText.value;
+  persistWorkspace();
+  evaluate();
+});
+
+testText.addEventListener('scroll', syncScroll);
+
+replaceInput.addEventListener('input', () => {
+  state.replacement = replaceInput.value;
+  persistWorkspace();
+  renderReplace();
+});
+
+for (const btn of flagButtons) {
+  btn.onclick = () => toggleFlag(btn.dataset.flag);
+}
+
+forceRunBtn.onclick = () => {
+  forceRunOnce = true;
+  evaluate();
+};
+
+el('copyRegexBtn').onclick = () => copyText(`/${state.pattern}/${state.flags}`);
+el('clearPatternBtn').onclick = () => {
+  state.pattern = '';
+  activeTokenIdx = -1;
+  syncInputsFromState();
+  persistWorkspace();
+  evaluate();
+  patternInput.focus();
+};
+
+el('copyTextBtn').onclick = () => copyText(state.sample);
+el('clearTextBtn').onclick = () => {
+  state.sample = '';
+  syncInputsFromState();
+  persistWorkspace();
+  evaluate();
+  testText.focus();
+};
+
+el('copyMatchesBtn').onclick = () => {
+  const data = lastMatches.map(m => ({
+    match: m.text,
+    index: m.index,
+    end: m.end,
+    groups: m.groups.map(g => ({ index: g.index, name: g.name, value: g.value }))
+  }));
+  copyText(JSON.stringify(data, null, 2));
+};
+
+el('copyReplaceBtn').onclick = () => copyText(replaceOutput.textContent || '');
+
+// Save snippet dialog
+el('saveSnippetBtn').onclick = () => {
+  if (!state.pattern.trim()) return;
+  el('saveNameInput').value = '';
+  el('savePreview').textContent = `/${state.pattern}/${state.flags}`;
+  saveDialog.showModal();
+  el('saveNameInput').focus();
+};
+
+el('saveCancelBtn').onclick = () => saveDialog.close();
+el('saveConfirmBtn').onclick = () => {
+  if (!state.pattern.trim()) { saveDialog.close(); return; }
+  const name = el('saveNameInput').value.trim() || state.pattern.slice(0, 32);
+  savedSnippets.unshift({
+    id: 's_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name: name.slice(0, 80),
+    pattern: state.pattern,
+    flags: state.flags,
+    sample: state.sample,
+    replacement: state.replacement,
+    createdAt: new Date().toISOString().slice(0, 10)
+  });
+  persistSaved();
+  renderSavedAndTemplates();
+  saveDialog.close();
+  showToast(tr('savedOk'));
+};
+
+el('saveNameInput').addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    el('saveConfirmBtn').click();
+  }
+});
+
+// JSON Backup export / import
+el('exportBackupBtn').onclick = () => {
+  const payload = {
+    app: 'regex-lab',
+    version: RELEASE,
+    exportedAt: new Date().toISOString(),
+    saved: savedSnippets
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.download = 'regex-lab-backup.json';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(tr('exportedOk'));
+};
+
+el('importBackupBtn').onclick = () => el('importBackupFile').click();
+el('importBackupFile').onchange = async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : parsed?.saved;
+    const cleaned = validateSavedList(list);
+    if (!cleaned.length && (!Array.isArray(list) || list.length > 0)) throw Error('invalid');
+    const seen = new Set(savedSnippets.map(s => s.pattern + '\0' + s.flags + '\0' + s.name));
+    let added = 0;
+    for (const item of cleaned) {
+      const k = item.pattern + '\0' + item.flags + '\0' + item.name;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      savedSnippets.unshift(item);
+      added++;
+    }
+    persistSaved();
+    renderSavedAndTemplates();
+    showToast(tr('importedOk', { n: added }));
+  } catch {
+    showToast(tr('importInvalid'));
+  }
+};
+
+cheatSearch.addEventListener('input', renderCheatSheet);
+
+// Tab buttons
+for (const btn of document.querySelectorAll('[data-ltab]')) {
+  btn.onclick = () => { desktopLeftTab = btn.dataset.ltab; applyTabs(); };
+}
+for (const btn of document.querySelectorAll('[data-rtab]')) {
+  btn.onclick = () => { desktopRightTab = btn.dataset.rtab; applyTabs(); };
+}
+for (const btn of document.querySelectorAll('[data-mtab]')) {
+  btn.onclick = () => setMobileTab(btn.dataset.mtab);
+}
+
+MOBILE_MQ.addEventListener('change', applyTabs);
+
+// Boot
+loadStorage();
+initialSnapshot = JSON.stringify(state);
+syncInputsFromState();
+applyTabs();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'regex-lab-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

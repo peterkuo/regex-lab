@@ -45,7 +45,6 @@
           </svg>
           <span class="btn-label-desktop" data-ui="share">Share</span>
         </button>
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" class="icon-btn help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
@@ -53,7 +52,7 @@
     <section class="pattern-card" aria-label="Regular expression">
       <div class="pattern-row" dir="ltr">
         <span class="slash" aria-hidden="true">/</span>
-        <input id="patternInput" type="text" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…">
+        <textarea id="patternInput" rows="1" class="pattern-input" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="Regex pattern" data-ui-aria="patternLabel" data-ui-placeholder="patternPlaceholder" placeholder="Enter regex pattern…"></textarea>
         <span class="slash" aria-hidden="true">/</span>
         <div id="flagsGroup" class="flags-group" role="group" aria-label="Flags" data-ui-aria="flagsLabel">
           <button type="button" class="flag-btn" data-flag="g" aria-pressed="true">g</button>
@@ -173,25 +172,15 @@
     </div>
   </main>
 
-  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
-    <form method="dialog" class="dialog-head">
-      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
-      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
-    </form>
-    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
-    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
-    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
-    <div class="dialog-actions">
-      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
-      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
-    </div>
-  </dialog>
-
   <dialog id="helpDialog" aria-labelledby="guide">
     <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
     <p class="help-privacy" data-ui="privacyNote">Everything runs 100% locally in your browser. Patterns, test strings, and saved snippets never leave your device.</p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
@@ -217,10 +206,25 @@
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=regex-lab&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
+  </dialog>
+
+  <dialog id="saveDialog" aria-labelledby="saveDialogTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="saveDialogTitle" data-ui="saveDialogTitle">Save pattern</h2>
+      <button id="saveCloseBtn" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <label for="saveNameInput" class="field-label" data-ui="saveNameLabel">Snippet name</label>
+    <input id="saveNameInput" type="text" class="text-input" maxlength="80" data-ui-placeholder="saveNamePlaceholder" placeholder="e.g. Support email extractor">
+    <p id="savePreview" class="save-preview mono" dir="ltr"></p>
+    <div class="dialog-actions">
+      <button id="saveCancelBtn" type="button" class="mini-btn" data-ui="cancel">Cancel</button>
+      <button id="saveConfirmBtn" type="button" class="mini-btn accent-btn" data-ui="saveConfirm">Save</button>
+    </div>
   </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 </body>
